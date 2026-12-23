@@ -2,6 +2,9 @@ name: Build APK
 
 on:
   push:
+    paths-ignore: # the emulator test has its own workflow and changes nothing in the app
+      - 'tools/emulator-test/**'
+      - '.github/workflows/emulator-test.yml'
   pull_request:
   workflow_dispatch:
 

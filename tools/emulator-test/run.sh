@@ -1,0 +1,34 @@
+#!/bin/bash
+# Runs on the CI emulator (see .github/workflows/emulator-test.yml): $1 = work folder with old.apk, new.apk, app-debug.apk, test.apk
+W=$1; O=$W/out; mkdir -p $O; P=com.thecarlauncher
+adb shell wm size 1024x600; adb shell wm density 160
+adb shell settings put global window_animation_scale 1
+note() { echo "$*" | tee -a $O/summary.txt; }
+crashes() { adb logcat -d -b crash > $O/crash-$1.txt; adb logcat -d > $O/log-$1.txt; note "$1: $(grep -c 'FATAL EXCEPTION' $O/crash-$1.txt) crashes, $(grep -c 'ANR in com.thecarlauncher' $O/log-$1.txt) hangs"; adb logcat -c; adb logcat -b crash -c; }
+
+# 1. The published APKs: old version, then the new one over it.
+note "old install: $(adb install -g $W/old.apk 2>&1 | tail -1)"
+adb shell am start -W -n $P/.LauncherActivity > /dev/null; sleep 8; adb exec-out screencap -p > $O/00-old.png
+note "update: $(adb install -r -g $W/new.apk 2>&1 | tail -1)"
+adb logcat -c
+adb shell am start -W -n $P/.LauncherActivity | tee -a $O/summary.txt; sleep 10; adb exec-out screencap -p > $O/00-new.png
+note "version: $(adb shell dumpsys package $P | grep -m1 versionName)"
+crashes update
+adb uninstall $P > /dev/null
+
+# 2. The test build with the pretend unit inside.
+note "test install: $(adb install -g $W/app-debug.apk 2>&1 | tail -1) $(adb install -g $W/test.apk 2>&1 | tail -1)"
+adb shell appops set $P android:mock_location allow
+adb shell appops set $P SYSTEM_ALERT_WINDOW allow
+timeout 900 adb shell am instrument -w $P.test/com.thecarlauncher.emu.EmuTest | tee -a $O/summary.txt
+adb pull /sdcard/Android/data/$P/files/emu $O/ > /dev/null
+crashes screens
+
+# 3. Random touches.
+adb shell cmd package set-home-activity $P/.LauncherActivity > /dev/null
+adb shell am start -W -n $P/.LauncherActivity > /dev/null
+timeout 400 adb shell monkey -p $P -s 7 --throttle 60 --pct-syskeys 0 --pct-appswitch 0 --ignore-security-exceptions 4000 > $O/monkey.txt 2>&1
+note "monkey: $(tail -1 $O/monkey.txt)"
+adb exec-out screencap -p > $O/90-after-monkey.png
+crashes monkey
+exit 0

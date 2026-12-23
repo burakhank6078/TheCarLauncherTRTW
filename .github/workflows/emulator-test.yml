@@ -1,0 +1,78 @@
+name: Emulator test
+
+# Runs the launcher on an Android 10 emulator against a pretend TW unit (tools/emulator-test). Nothing is published.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/emulator-test/**'
+      - '.github/workflows/emulator-test.yml'
+
+permissions:
+  contents: write # only to hand the pictures over as an unnamed git object (no branch, tag or release)
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Build the test version
+        run: |
+          mkdir -p "$RUNNER_TEMP/w" app/src/debug/java app/src/androidTest/java
+          cp -r tools/emulator-test/fake/. app/src/debug/java/
+          cp -r tools/emulator-test/test/. app/src/androidTest/java/
+          sed -i "s/^        minSdk 21/        minSdk 21\n        testInstrumentationRunner 'com.thecarlauncher.emu.EmuTest'/" app/build.gradle
+          chmod +x gradlew
+          set -o pipefail
+          if ! ./gradlew assembleTwDebug assembleTwDebugAndroidTest --no-daemon 2>&1 | tee build.log; then
+            echo "::error::$(grep -E 'error:|What went wrong' -A3 build.log | head -40 | sed ':a;N;$!ba;s/\n/%0A/g')"
+            exit 1
+          fi
+          cp app/build/outputs/apk/tw/debug/*.apk "$RUNNER_TEMP/w/app-debug.apk"
+          cp app/build/outputs/apk/androidTest/tw/debug/*.apk "$RUNNER_TEMP/w/test.apk"
+
+      - name: Published versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/w"
+          OLD=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          NEW=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=1" --jq '.[0].tag_name')
+          gh release download "$OLD" -R "$GITHUB_REPOSITORY" -p '*.apk' -O old.apk
+          gh release download "$NEW" -R "$GITHUB_REPOSITORY" -p '*.apk' -O new.apk
+          mkdir -p out && echo "old=$OLD new=$NEW" > out/summary.txt
+
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          arch: x86_64
+          disable-animations: false
+          script: bash tools/emulator-test/run.sh "$RUNNER_TEMP/w"
+
+      - name: Hand over the results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/w/out" || exit 0
+          mogrify -format jpg -quality 82 *.png emu/*.png 2>/dev/null && rm -f *.png emu/*.png || true
+          tail -n 4000 log-screens.txt > log-screens-tail.txt 2>/dev/null; rm -f log-screens.txt log-monkey.txt log-update.txt
+          tar czf ../out.tgz .
+          base64 -w0 ../out.tgz > ../b64
+          jq -n --rawfile c ../b64 '{content:$c,encoding:"base64"}' > ../blob.json
+          SHA=$(gh api -X POST "repos/$GITHUB_REPOSITORY/git/blobs" --input ../blob.json --jq .sha)
+          echo "::notice title=results::$SHA $(ls -la ../out.tgz | awk '{print $5}')"
+          echo "::notice title=summary::$(cat summary.txt | sed ':a;N;$!ba;s/\n/%0A/g')"
