@@ -136,8 +136,6 @@ public final class TwBluetooth {
         }
     }
 
-    boolean isOpen() { return tw != null; }
-
     boolean available() { return tw != null || open(); }
 
     /** Queues a command (argc 1: what; 2: what, a1; 3: what, a1, a2), one every 60 ms. */

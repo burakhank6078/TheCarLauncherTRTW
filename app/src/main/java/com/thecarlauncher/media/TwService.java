@@ -46,9 +46,6 @@ public final class TwService implements UnitBackend {
         return bt;
     }
 
-    /** True while the Bluetooth module is open here, so the recorder does not open its channel a second time. */
-    public synchronized boolean moduleOpen() { return bt != null && bt.isOpen(); }
-
     public boolean hasOwnBluetooth() { return module() != null; }
 
     private TwService(Context c) {

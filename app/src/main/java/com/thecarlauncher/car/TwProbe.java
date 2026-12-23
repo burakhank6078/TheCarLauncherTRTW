@@ -237,8 +237,8 @@ public final class TwProbe {
         } finally {
             sp.edit().putBoolean(RADIO_TRY, false).commit();
         }
-        if (wantPhone && com.thecarlauncher.media.TwService.get(appCtx).moduleOpen()) {
-            opened++; // the launcher already uses that channel: its messages come through phoneTap()
+        if (wantPhone && com.thecarlauncher.media.TwService.get(appCtx).module() != null) {
+            opened++; // the launcher uses that channel itself (open or about to be): its messages come through phoneTap()
         } else if (wantPhone && !sp.getBoolean(PHONE_BAD, false)) {
             sp.edit().putBoolean(PHONE_TRY, true).commit();
             try {

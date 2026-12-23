@@ -81,4 +81,11 @@ public class SettingsBackupTest {
         assertEquals(1, back.size());
         assertEquals("language", back.get(0)[1]);
     }
+
+    @Test
+    public void crashMarkersAndTheLastPhoneStayOnTheUnit() {
+        assertTrue(SettingsBackup.skip("twbt_suspect"));
+        assertTrue(SettingsBackup.skip("start_last_phone"));
+        assertFalse(SettingsBackup.skip("elm_on"));
+    }
 }

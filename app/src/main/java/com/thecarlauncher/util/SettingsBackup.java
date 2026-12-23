@@ -34,7 +34,7 @@ public final class SettingsBackup {
      */
     static boolean skip(String key) {
         return key.equals(Prefs.TW_COMMANDS) || key.equals(Prefs.REC_PHONE) || key.equals(Prefs.CARTO_KEY)
-                || key.startsWith("twprobe_") || key.startsWith("twradio_") || key.equals(AppLog.LOG_ENABLED)
+                || key.startsWith("twprobe_") || key.startsWith("twradio_") || key.startsWith("twbt_") || key.equals("start_last_phone") || key.equals(AppLog.LOG_ENABLED)
                 || key.equals("obd_trip_values") || key.equals("trip_log") || key.equals("trip_active") || key.startsWith("last_");
     }
 
