@@ -427,11 +427,25 @@ public class EmuTest extends Instrumentation {
             SystemClock.sleep(4000);
         } });
 
+        step("start-stop", new Step() { public void run() throws Exception {
+            check("start-stop is left alone by default", !wrote("0:1281,74"), TWUtil.WRITES);
+            volts = 14.1f;
+            rpm = 850;
+            ign = 1;
+            Prefs.put(c, Prefs.START_STOP_OFF, true);
+            SystemClock.sleep(22000);
+            check("start-stop switched off once", !TWUtil.startStop && count("0:1281,74,2 0D00") == 1, TWUtil.WRITES);
+            TWUtil.startStop = true; // the driver wants it back
+            SystemClock.sleep(8000);
+            check("the driver's choice is kept", TWUtil.startStop && count("0:1281,74") == 1, TWUtil.WRITES);
+            Prefs.put(c, Prefs.START_STOP_OFF, false);
+        } });
+
         step("car settings", new Step() { public void run() throws Exception {
             settings();
         } });
         check("auto store (1025,0) never sent", !wrote("1:1025,0"), TWUtil.WRITES);
-        check("no clock or unknown car command", count("0:1281,") == count("0:1281,10,") + count("0:1281,106,"), TWUtil.WRITES);
+        check("no clock or unknown car command", count("0:1281,") == count("0:1281,10,") + count("0:1281,106,") + count("0:1281,74,2 0D"), TWUtil.WRITES);
 
         final int[] rest = {LauncherActivity.NAV, LauncherActivity.APPS, LauncherActivity.AMBIENT, LauncherActivity.SOUND,
                 LauncherActivity.APPCONNECT, LauncherActivity.SOFTWARE, LauncherActivity.UPLOAD, LauncherActivity.INTRO, LauncherActivity.WELCOME};

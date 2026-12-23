@@ -746,6 +746,13 @@ public final class Tr {
         p("The values are read from the car over the Canbus, as the factory \"Araç ayarı\" app does. A change is sent to the car the way that app sends it, and only while commands are allowed (Setup → Vehicle). The other settings of the factory app come step by step.", "Değerler, fabrikadaki \"Araç ayarı\" uygulamasının yaptığı gibi Canbus üzerinden araçtan okunur. Değişiklik, o uygulamanın gönderdiği biçimde araca gönderilir ve yalnızca komutlara izin verilmişse çalışır (Ayarlar → Araç). Fabrika uygulamasının diğer ayarları adım adım gelecek.");
         p("Opening and closing", "Açma ve kapama");
         p("Mirrors and wipers", "Aynalar ve silecekler");
+        p("Start-stop", "Start-Stop");
+        p("Engine", "Motor");
+        p("Automatic start-stop", "Otomatik Start-Stop");
+        p("Turn off at every engine start", "Motor her çalıştığında kapat");
+        p("Experimental, not tried on a car yet. Once the engine has run for a few seconds the car is asked, and one command is sent only if start-stop is on. Needs the OBD data and the permission to send commands. To check, look at the light on the start-stop key.", "Deneme özelliği, araçta henüz denenmedi. Motor birkaç saniye çalıştıktan sonra araca durumu sorulur; yalnızca Start-Stop açıksa tek bir kapatma komutu gönderilir. OBD verisi ve komut izni gerekir. Kontrol için Start-Stop tuşunun ışığına bakın.");
+        p("Start-stop switched off", "Start-Stop kapatıldı");
+        p("The car did not switch start-stop off", "Araç Start-Stop'u kapatmadı");
         p("Doors and windows", "Kapılar ve camlar");
         p("Approach", "Yaklaşma");
         p("Mirrors", "Aynalar");
@@ -1116,6 +1123,8 @@ public final class Tr {
         p("Update not installed", "Güncelleme yüklenmedi");
         p("Version ", "Sürüm ");
         p(" is available — tap i for what's new", " kullanılabilir — yenilikler için i'ye dokunun");
+
+        // ---- From upstream 4.21.2 (merge of 23 December 2026) ----
 
         // ---- From upstream 4.21.2 (merge of 23 December 2026) ----
     }

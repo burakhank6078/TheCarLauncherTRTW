@@ -83,6 +83,8 @@ public final class Prefs {
     public static final String CANBUS_LOCK = "canbus_lock";
     /** Banner for an open door or an unfastened driver belt while the car moves (default on). */
     public static final String CAR_WARNING = "car_warning";
+    /** Switch the car's start-stop off after every engine start (default off; needs the car data and the commands). */
+    public static final String START_STOP_OFF = "start_stop_off";
     /** The map follows the headlights: night style while they are on, day style while they are off (default off). */
     public static final String AUTO_NIGHT = "auto_night_map";
     /** Record trips (distance, time, consumption) from the GPS speed, also while another app is in front (default on). */

@@ -97,6 +97,8 @@ public class TWUtil {
         return 0;
     }
 
+    public static volatile boolean startStop = true;
+
     private static void car(int what, int a1, Object o) {
         if (what != 0x501 || !(o instanceof byte[])) return;
         byte[] b = (byte[]) o;
@@ -106,6 +108,8 @@ public class TWUtil {
         else if (f == 102) frame(102, 0xFF, 2, 80, 3, 4, 1, 20, 40, 60, 80);
         else if (f == 100) frame(100, 0xFF, 0xFF, 0xA0, 0x74);
         else if (f == 105) frame(105, 0xE0, 0xE0, 0xA0, 0x40);
+        else if (f == 69) frame(69, 0xFF, 0xFF, 0, 0, 0, 0, startStop ? 0x10 : 0);
+        else if (a1 == 74 && b.length == 2 && b[0] == 13) startStop = b[1] != 0;
         else if (f == 30) frame(30, 0x00, 0x58, 0x00, 0x78, 0x00, 0x2A, 0x00, 0x05, 0x00, 0x00);
     }
 

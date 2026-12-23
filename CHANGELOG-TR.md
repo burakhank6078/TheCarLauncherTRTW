@@ -13,6 +13,19 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 
 ---
 
+## 23 Aralık 2026 – v2.1 (deneme)
+**Start-Stop'u ekrandan ve otomatik kapatma: araçta henüz denenmedi**
+
+- **Ayarlar → Araç → Aracın kendi ayarları → Start-Stop:** aracın bildirdiği durum görünür, dokununca açılır ya da kapanır.
+- **Motor her çalıştığında kapat** (kapalı gelir): motor 5 saniye çalıştıktan sonra araca durumu sorar, yalnızca açıksa tek bir kapatma
+  komutu gönderir ve sonucu yeniden sorar. Elle geri açarsanız karışmaz. Motor dururken komut göndermez.
+- İkisi için de "Üniteye komut göndermeye izin ver", otomatik kapatma için ayrıca "Yolculuk verilerini OBD'den al" açık olmalı.
+- Komut bilgisi, fabrika uygulamasının Golf 7 / Hiworld sürümünü (114) inceleyen
+  [android-start-stop](https://github.com/lleirborras/android-start-stop) projesinden alındı; kodu kullanılmadı.
+- Geri kalan her şey v2 ile aynı.
+
+---
+
 ## 23 Aralık 2026 – v2
 **v2: ana projenin 4.21.2 sürümüyle birleştirme**
 

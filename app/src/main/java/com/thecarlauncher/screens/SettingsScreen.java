@@ -2004,6 +2004,11 @@ public class SettingsScreen extends Screen {
                 if (r.known && !r.available) row.setAlpha(0.45f);
             }
         }
+        if (p == CarSettings.startStopPage()) {
+            toggle(s("Isključi pri svakom startu motora", "Turn off at every engine start"), Prefs.START_STOP_OFF, false, null);
+            note(s("Probna funkcija, još nije isprobana na vozilu. Kad motor radi nekoliko sekundi, pita vozilo i šalje jednu komandu samo ako je start-stop uključen. Potrebni su podaci iz OBD-a i dozvola za komande. Provera: lampica na tasteru za start-stop.",
+                    "Experimental, not tried on a car yet. Once the engine has run for a few seconds the car is asked, and one command is sent only if start-stop is on. Needs the OBD data and the permission to send commands. To check, look at the light on the start-stop key."));
+        }
         action(s("Osveži", "Refresh"), null, new Runnable() {
             public void run() {
                 cs.forget(p); // ask again from scratch (the values show "—" until the car answers)

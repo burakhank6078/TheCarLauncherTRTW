@@ -495,6 +495,13 @@ public final class TwProbe {
         return false;
     }
 
+    /** Start-stop off or on. Its message (74) also carries parking and driver assistance settings, so only this one key passes. */
+    static boolean startStopCommand(int what, int arg1, Object obj) {
+        if (what != 0x501 || arg1 != 74 || !(obj instanceof byte[])) return false;
+        byte[] b = (byte[]) obj;
+        return b.length == 2 && b[0] == CarSettings.START_STOP_KEY && (b[1] == 0 || b[1] == 1);
+    }
+
     /**
      * Sends one message over TWUtil, the same call the unit's own apps make (tyre pressure reset,
      * Bluetooth keys). Only while "Allow sending commands to the unit" is on in Setup > Vehicle.
@@ -509,7 +516,8 @@ public final class TwProbe {
             writeError = "commands are not allowed";
             return false;
         }
-        if (com.thecarlauncher.util.Prefs.bool(appCtx, com.thecarlauncher.util.Prefs.CANBUS_LOCK, true) && !knownCommand(what, arg1)) {
+        if (com.thecarlauncher.util.Prefs.bool(appCtx, com.thecarlauncher.util.Prefs.CANBUS_LOCK, true) && !knownCommand(what, arg1)
+                && !startStopCommand(what, arg1, obj)) {
             // nothing outside the list of messages this launcher is known to send goes to the car box (a clock setting included)
             writeError = "not a known command (blocked)";
             com.thecarlauncher.util.AppLog.d(appCtx, "CAN", String.format(Locale.US, "blocked write 0x%X %d/%d", what, arg1, arg2));
