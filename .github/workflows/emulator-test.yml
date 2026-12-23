@@ -59,6 +59,7 @@ jobs:
         with:
           api-level: 29
           arch: x86_64
+          profile: 7in WSVGA (Tablet)
           disable-animations: false
           script: bash tools/emulator-test/run.sh "$RUNNER_TEMP/w"
 

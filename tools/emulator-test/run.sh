@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs on the CI emulator (see .github/workflows/emulator-test.yml): $1 = work folder with old.apk, new.apk, app-debug.apk, test.apk
 W=$1; O=$W/out; mkdir -p $O; P=com.thecarlauncher
-adb shell wm size 1024x600; adb shell wm density 160
+adb shell settings put system accelerometer_rotation 0
 adb shell settings put global window_animation_scale 1
 note() { echo "$*" | tee -a $O/summary.txt; }
 crashes() { adb logcat -d -b crash > $O/crash-$1.txt; adb logcat -d > $O/log-$1.txt; note "$1: $(grep -c 'FATAL EXCEPTION' $O/crash-$1.txt) crashes, $(grep -c 'ANR in com.thecarlauncher' $O/log-$1.txt) hangs"; adb logcat -c; adb logcat -b crash -c; }
@@ -28,7 +28,7 @@ crashes screens
 adb shell cmd package set-home-activity $P/.LauncherActivity > /dev/null
 adb shell am start -W -n $P/.LauncherActivity > /dev/null
 timeout 400 adb shell monkey -p $P -s 7 --throttle 60 --pct-syskeys 0 --pct-appswitch 0 --ignore-security-exceptions 4000 > $O/monkey.txt 2>&1
-note "monkey: $(tail -1 $O/monkey.txt)"
+note "monkey: $(grep -E "Events injected|aborted" $O/monkey.txt | tr "\n" " ") failed injections: $(grep -c "Injection Failed" $O/monkey.txt)"
 adb exec-out screencap -p > $O/90-after-monkey.png
 crashes monkey
 exit 0

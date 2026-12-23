@@ -337,11 +337,31 @@ public final class TwBluetooth {
     }
 
     void playPause() {
+        lastToggle = android.os.SystemClock.elapsedRealtime();
         enter();
         send(REQUEST_AV_PLAY, 0, 0, 2);
     }
 
-    void play() { if (playing() != 1) playPause(); }
+    private static final long LEARN_MS = 1500, TOGGLE_GAP_MS = 3000;
+    private volatile long lastToggle = -TOGGLE_GAP_MS;
+    private final Runnable startPlaying = new Runnable() {
+        @Override
+        public void run() {
+            // A toggle just sent has not been answered yet: a second one would undo it.
+            if (playing() != 1 && android.os.SystemClock.elapsedRealtime() - lastToggle >= TOGGLE_GAP_MS) playPause();
+        }
+    };
+
+    /**
+     * Starts the music. The module only has one play / pause command, so its state is asked first: right after the channel
+     * opens it is not known yet, and the command would stop music that is already playing.
+     */
+    void play() {
+        if (playing() == 1) return;
+        send(GET_AV_INFO, -1, 0, 1);
+        worker.removeCallbacks(startPlaying);
+        worker.postDelayed(startPlaying, LEARN_MS);
+    }
 
     void next() {
         enter();

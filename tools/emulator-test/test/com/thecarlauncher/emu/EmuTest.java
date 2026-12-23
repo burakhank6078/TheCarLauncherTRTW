@@ -251,6 +251,9 @@ public class EmuTest extends Instrumentation {
         feed();
         ActivityMonitor mon = addMonitor(LauncherActivity.class.getName(), null, false);
         long t0 = SystemClock.elapsedRealtime();
+        android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+        ((android.view.WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(dm);
+        check("screen 1024x600 as on the unit", dm.widthPixels == 1024 && dm.heightPixels == 600, dm.widthPixels + "x" + dm.heightPixels);
         c.startActivity(new Intent(c, LauncherActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         act = (LauncherActivity) waitForMonitorWithTimeout(mon, 60000);
         check("launcher starts", act != null, null);
@@ -377,6 +380,8 @@ public class EmuTest extends Instrumentation {
             ui(new Step() { public void run() { MediaHub.get(c).select(MediaHub.BLUETOOTH); act.show(LauncherActivity.MEDIA, true); } });
             SystemClock.sleep(5000);
             check("radio let go for Bluetooth", wrote("1:40465,192,129"), TWUtil.WRITES);
+            check("music that already plays is not stopped", !wrote("8:20,0"), TWUtil.WRITES);
+            check("Bluetooth is playing", MediaHub.get(c).isPlaying(), null);
             MediaHub h = MediaHub.get(c);
             check("song from the phone", String.valueOf(h.title()).startsWith("Deneme"), h.title() + " / " + h.artist());
             shot("32-bluetooth");
@@ -399,6 +404,12 @@ public class EmuTest extends Instrumentation {
             SystemClock.sleep(5000);
             check("radio comes back after Bluetooth", RadioController.get(c).isActive(), TWUtil.WRITES);
             shot("34-radio-again");
+            check("the phone is paused for the radio", count("8:20,0") == 1, TWUtil.WRITES);
+            ui(new Step() { public void run() { MediaHub.get(c).select(MediaHub.BLUETOOTH); } });
+            SystemClock.sleep(5000);
+            check("paused music starts again, with one command", count("8:20,0") == 2 && MediaHub.get(c).isPlaying(), TWUtil.WRITES);
+            ui(new Step() { public void run() { act.openRadio(); } });
+            SystemClock.sleep(4000);
         } });
 
         step("car settings", new Step() { public void run() throws Exception {
