@@ -1,12 +1,12 @@
 name: Emulator test
 
 # Runs the launcher on an Android 10 emulator against a pretend TW unit (tools/emulator-test). Nothing is published.
+# Only on request: by hand, or by adding a line to tools/emulator-test/run-request.txt. Every push gets the build and the unit tests.
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'tools/emulator-test/**'
-      - '.github/workflows/emulator-test.yml'
+      - 'tools/emulator-test/run-request.txt'
 
 permissions:
   contents: write # only to hand the pictures over as an unnamed git object (no branch, tag or release)
