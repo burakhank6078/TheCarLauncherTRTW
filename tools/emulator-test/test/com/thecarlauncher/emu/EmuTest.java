@@ -50,9 +50,13 @@ public class EmuTest extends Instrumentation {
 
     @Override
     public void onCreate(Bundle args) {
+        part = args == null ? null : args.getString("part");
         super.onCreate(args);
         start();
     }
+
+    /** "drive", "media" or null for both: the workflow runs the two on separate emulators at the same time. */
+    private String part;
 
     private interface Step { void run() throws Exception; }
 
@@ -263,6 +267,12 @@ public class EmuTest extends Instrumentation {
         SystemClock.sleep(4000);
         shot("01-menu");
 
+        if (!"media".equals(part)) drive();
+        if (!"drive".equals(part)) media();
+    }
+
+    /** Everything that works with the commands switched off: car data, warning, trip. */
+    private void drive() throws Exception {
         step("commands off", new Step() { public void run() throws Exception {
             show(LauncherActivity.RADIO);
             shot("02-radio-commands-off");
@@ -364,7 +374,10 @@ public class EmuTest extends Instrumentation {
             SystemClock.sleep(1500);
             shot("24-trip-history");
         } });
+    }
 
+    /** With the commands on: radio, Bluetooth, start-stop, car settings and the other screens. */
+    private void media() throws Exception {
         TWUtil.WRITES.clear();
         Prefs.put(c, Prefs.TW_COMMANDS, true);
         step("radio", new Step() { public void run() throws Exception {
