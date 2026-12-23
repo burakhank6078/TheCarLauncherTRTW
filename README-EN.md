@@ -1,0 +1,201 @@
+# TheCarLauncher TR (MibDroid)
+
+[Türkçe](README.md) · **English**
+
+**A launcher with the VW MIB 2 look, in Turkish, for the VW Golf 7 (MQB) and TW-platform head units.**
+
+This repository is a fork of [LazarC11/TheCarLauncher](https://github.com/LazarC11/TheCarLauncher), developed with its
+owner's permission. The original is a home screen that looks like a factory infotainment system; this fork adapts it to an
+**Android head unit on the TW (TopWay) platform** and to the **Golf 7 Canbus data**, and maintains the **Turkish translation**.
+On the unit the app is called **MibDroid**, as in the original project, whose README is in
+[README-upstream.md](README-upstream.md).
+
+It is a personal, non-commercial hobby project with no connection to any car or head unit maker
+([Artwork and licences](#artwork-and-licences)).
+
+## Contents
+- [Version changes](#version-changes)
+- [Tested hardware](#tested-hardware)
+- [What this fork adds](#what-this-fork-adds)
+- [Status](#status)
+- [Installation](#installation)
+- [First settings](#first-settings)
+- [Safety: sending commands to the car](#safety-sending-commands-to-the-car)
+- [If something goes wrong](#if-something-goes-wrong)
+- [Building](#building)
+- [Merging upstream and translating](#merging-upstream-and-translating)
+- [Screenshots](#screenshots)
+- [Artwork and licences](#artwork-and-licences)
+
+## Version changes
+
+The fork has its own version numbers from v2 on. Full history (in Turkish): [CHANGELOG-TR.md](CHANGELOG-TR.md).
+
+| Version | Date | State |
+| --- | --- | --- |
+| [v2.1 (build 68)](../../releases/tag/build-68) | 23 December 2026 | Experimental; only the build and the unit tests passed |
+| [v2 (build 67)](../../releases/tag/build-67) | 23 December 2026 | Passed the emulator test; to be tried in the car |
+| 4.5.0 and earlier | October – November 2026 | Old base |
+
+**v2.1 (experimental)**
+- **Start-stop page**: shows the state the car reports and switches it from the screen.
+- **Turn off at every engine start** (off by default): asks the car first and sends a single "off" only if start-stop is on.
+
+**v2**
+- The app is now based on version **4.21.2** of the original project, with this fork's car features moved on top of it.
+- With commands allowed, **radio and Bluetooth** work from the launcher without opening the factory apps; phones are paired here.
+- **Internet radio**, music videos, repeat and shuffle, skins, a boot screen and start-up connections.
+- Adjustable **service intervals** with reminders, unlimited MENU favourites, a setup assistant, 26 languages.
+- Fixed: playing music stopped when Bluetooth was chosen, a long Vehicle status list ran behind the buttons, and Turkish texts
+  said "km/s" for km/h.
+- Software update looks at this repository; device reports are not sent to anyone.
+
+## Tested hardware
+
+| | |
+| --- | --- |
+| Car | VW Golf 7 (MQB) |
+| Head unit | Allwinner A133 (`ceres-b6`), Android 10, TW platform (`com.tw.*`) |
+| Canbus | Hiworld Golf 7 box (factory app: `com.tw.car`) |
+| Ambient strip | Raise LAMP&FRGN (Bluetooth LE) |
+
+Other head units with the same TW software should work too, but have not been tried.
+
+## What this fork adds
+
+**Car and Canbus**
+- **Vehicle status**: doors, trunk, driver belt, battery voltage and lights, live; with **Service**, **Live data** and **Ambient** keys.
+- **Dashboard** (Vehicle → Live data): speed, rpm, battery voltage, distance of this trip, driving score, average resting voltage.
+- **Trip pages (Canbus)**: *Since start*, *Since refuelling*, *Long-term*, with the car's own distance, time, average speed,
+  consumption and range.
+- **Trip history**: the last trips with totals, consumption, cost and driving score; recorded by GPS also in the background; CSV export.
+- **Battery history**: the resting voltage measured after the ignition comes on, with its state and trend.
+- **Trip summary** when the ignition goes off, with a **driving score** (hard braking and hard acceleration).
+- **Warnings** in the MIB pop-up style: open door or trunk and unfastened driver belt while driving, weak battery, charging fault.
+- **Standby clock**: a big clock on a black screen a few seconds after the ignition goes off.
+- **Car's own settings** (Setup, under "Navigation and vehicle"): the **Lights**, **Opening and closing** and **Mirrors and wipers**
+  pages of the factory app, read and (with commands allowed, after a question) changed from the launcher.
+- **Start-stop** (v2.1, experimental): in the same place, by hand or at every engine start.
+- **Tyre pressure** page with a reset (asks first).
+- **Automatic night map** that follows the headlights.
+- **OBD-II adapter** (ELM327, classic Bluetooth), read only: coolant, oil and outside temperature and more, if the car reports them.
+
+**Media, radio, light**
+- **Radio**: controls the factory tuner: frequency, RDS name, presets, band, station list, manual tuning and station logos. With
+  commands allowed the launcher starts the radio itself (not tried in the car); otherwise the sound comes from the factory radio app.
+- **Bluetooth music**: song details, next / previous / play-pause, and a cover found on the internet (can be switched off).
+- **Concert hall effect** for music the launcher plays itself (USB, local); it does not reach Bluetooth or the radio.
+- **Ambient strip**: a Raise LAMP&FRGN strip controlled over Bluetooth LE in **two zones**, optionally following the ignition and lights.
+
+**General**
+- **Turkish interface** with the MIB 2 look unchanged, voice guidance included.
+- **Settings backup** to one file on a USB stick, and restore.
+- **Diagnostic recorder** and **screenshots** from inside the app.
+
+Protocol notes (in Turkish): [docs/](docs/).
+
+## Status
+
+"Works" means it was seen working in the car with versions before v2. The base changed in v2, so all of it will be tried again.
+
+| Feature | State |
+| --- | --- |
+| Turkish interface, MIB 2 look | Works |
+| Media (USB / Bluetooth), song details, cover, keys | Works (the steering wheel's next / previous sometimes get lost; being looked into) |
+| Trip pages, trip history, tyre pressure | Works |
+| Radio (factory tuner) | Works; the factory radio's logo database is not read yet |
+| Radio and Bluetooth without the factory apps | **New** (v2), to be tried in the car |
+| Start-stop from the screen and automatically | **Experimental** (v2.1), to be tried in the car |
+| Ambient strip (BLE) | Works (the phone's Bluetooth has to be off) |
+| Door / belt warning | Works |
+| Trip summary, battery warnings, standby clock, dashboard | **New**, to be tried in the car |
+| Car's own settings: reading (Lights) | Works |
+| Car's own settings: changing; Opening and closing, Mirrors and wipers | **New**, to be tried in the car |
+| Units, Parking, Multifunction display, Driver assistance pages | **Planned** |
+| Driving mode / ESC settings | **Planned** |
+| Navigation (OpenStreetMap) | From upstream, online and offline maps |
+| Call screen (contacts, call log) | **Planned** |
+| Outside, coolant and oil temperature | **New**, with an ELM327 adapter; to be tried in the car |
+
+## Installation
+
+1. Download **TheCarLauncher_tw.apk** of the version you want from [Releases](../../releases) (those marked *Pre-release* are
+   test versions). Releases are built automatically (`build-N`).
+2. Open it on the unit from a USB stick and allow *installing unknown apps* if asked. It installs over the old version and keeps
+   the settings. Going back to an older version means uninstalling, which deletes the settings: use **Setup → Settings backup** first.
+3. Press Home and choose **MibDroid** → *Always*.
+
+The *Software update* page only offers versions from the `main` branch; test versions are installed by hand. Android 5.0 or newer.
+
+## First settings
+
+| Setting | Where | What for |
+| --- | --- | --- |
+| Language | Setup → Language | Interface language |
+| Take trip data from OBD | Setup → Vehicle | Reads the car's data for trips, status, warnings and ignition events |
+| Allow sending commands to the unit | Setup → Vehicle | Tyre reset, Bluetooth / radio control, the car's own settings and start-stop |
+| Car notices, Clock screen when the ignition is off | Setup → Vehicle | Trip summary, battery warnings and standby clock (both on by default) |
+| Notification access | Media → Source | Bluetooth song details |
+| Bluetooth (nearby devices) / Location | Asked at the first start | Finding the ambient strip |
+| Ambient strip (Bluetooth LE) | Setup | Switch the phone's Bluetooth off and search for the strip |
+
+## Safety: sending commands to the car
+
+By default the launcher sends **nothing** to the car or the unit; it only listens. Everything that sends something is behind the
+**"Allow sending commands to the unit"** switch and uses the same messages as the factory apps. Before the first change to a car
+setting in each run the launcher asks. Only values from the factory app's own lists are sent; settings whose values are not
+confirmed stay read only. The start-stop command comes from the factory app's Golf 7 version but has not been confirmed in the
+car yet; the automatic switch has its own setting, does not ask, and sends at most one command per ignition.
+
+Set the launcher up while parked, and do not operate it while driving.
+
+## If something goes wrong
+
+*Setup → Diagnostic recording*:
+
+- **Diagnostic recording** keeps system details, errors, Canbus frames and Bluetooth events, without positions. *Export the record
+  to USB* gives you the file.
+- **Screenshot in 10 seconds** saves a picture of the launcher to the USB stick or the Downloads folder. The street name is hidden
+  by default; maps and videos are not in the picture.
+
+## Building
+
+```
+./gradlew assembleTwRelease
+```
+
+Needs JDK 17 and the Android SDK (API 34). On every push GitHub Actions runs the unit tests, builds the APK and publishes it as a
+release. The emulator test with a pretend TW unit (`tools/emulator-test`) only runs on request.
+
+**Signing key:** CI signs with the key in the GitHub secrets (`SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`,
+`SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`), or with the one in `keystore/` when there are none. A version signed with another key
+does not install over the old one: make a settings backup and uninstall first.
+
+## Merging upstream and translating
+
+The Turkish texts are only in `Tr.java`, keyed by the English text; upstream's `s("Serbian", "English")` calls are left alone so
+merges stay clean. After each upstream version:
+
+```
+powershell -ExecutionPolicy Bypass -File tools/check-translations.ps1
+```
+
+lists what is missing; the news goes into `CHANGELOG-TR.md`. Details: [CLAUDE.md](CLAUDE.md).
+
+## Screenshots
+
+v2 on a 1024×600 emulator, in Turkish. The values are test data, not from a car; the Android keys at the bottom belong to the emulator.
+
+| | |
+| --- | --- |
+| ![MENU](docs/screenshots/tr/menu.png) | ![Vehicle status](docs/screenshots/tr/arac-durumu.png) |
+| ![Dashboard](docs/screenshots/tr/gosterge-paneli.png) | ![Trip summary](docs/screenshots/tr/yolculuk-ozeti.png) |
+| ![Standby clock](docs/screenshots/tr/bekleme-saati.png) | ![Car's own settings: Lights](docs/screenshots/tr/arac-ayarlari.png) |
+
+The original project's screenshots in English are in [README-upstream.md](README-upstream.md).
+
+## Artwork and licences
+
+Icons, textures and car pictures were provided by the project owner for this personal, non-commercial launcher and belong to
+their owners. All trademarks belong to their owners. The typeface is Source Sans 3 (SIL OFL). For the map and data sources and the
+other licences see [README-upstream.md](README-upstream.md#artwork-and-licences), `NOTICE` and the `licenses/` folder.

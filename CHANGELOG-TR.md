@@ -16,13 +16,18 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 ## 23 Aralık 2026 – v2.1 (deneme)
 **Start-Stop'u ekrandan ve otomatik kapatma: araçta henüz denenmedi**
 
-- **Ayarlar → Araç → Aracın kendi ayarları → Start-Stop:** aracın bildirdiği durum görünür, dokununca açılır ya da kapanır.
+- **Ayarlar → Aracın kendi ayarları → Start-Stop:** aracın bildirdiği durum görünür, dokununca açılır ya da kapanır.
 - **Motor her çalıştığında kapat** (kapalı gelir): motor 5 saniye çalıştıktan sonra araca durumu sorar, yalnızca açıksa tek bir kapatma
   komutu gönderir ve sonucu yeniden sorar. Elle geri açarsanız karışmaz. Motor dururken komut göndermez.
 - İkisi için de "Üniteye komut göndermeye izin ver", otomatik kapatma için ayrıca "Yolculuk verilerini OBD'den al" açık olmalı.
 - Komut bilgisi, fabrika uygulamasının Golf 7 / Hiworld sürümünü (114) inceleyen
   [android-start-stop](https://github.com/lleirborras/android-start-stop) projesinden alındı; kodu kullanılmadı.
 - Geri kalan her şey v2 ile aynı.
+
+**English**
+- **Start-stop page** (Setup → Car's own settings → Start-stop): shows the state the car reports and switches it from the screen.
+- **Turn off at every engine start** (off by default): asks the car first and sends a single "off" only if start-stop is on.
+- Experimental, **not tried in a car yet**. Everything else is the same as v2.
 
 ---
 
@@ -62,6 +67,14 @@ birim testlerinden geçti, **araçta henüz denenmedi**. Uygulamanın adı ana p
 
 **Araçta denenecekler:** komut izni açıkken radyonun açılıp kapanması; radyodan USB'ye ve Bluetooth'a geçiş; Bluetooth'ta şarkı adı ve
 tuşlar; telefon eşleştirme; direksiyon tuşlarının istasyonu bir kez mi iki kez mi atlattığı.
+
+**English**
+- Now based on version 4.21.2 of the original project, with this fork's car features on top. **Not tried in the car yet.**
+- With commands allowed, radio and Bluetooth work without opening the factory apps; phones are paired from the launcher.
+- Internet radio, music videos, repeat and shuffle, skins, boot screen, start-up connections, adjustable service intervals,
+  unlimited MENU favourites, setup assistant, 26 languages.
+- Fixed: playing music stopped when Bluetooth was chosen; a long Vehicle status list ran behind the buttons; "km/s" in Turkish texts.
+- Software update looks at this repository. Device reports are not sent to anyone.
 
 ## 5 Kasım 2026
 **Akü geçmişi, son 10 yolculuk ve yakıt tüketiminin hafızada tutulması**
