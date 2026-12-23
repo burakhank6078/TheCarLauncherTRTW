@@ -13,6 +13,69 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 
 ---
 
+## 23 Aralık 2026 – v2.1 (deneme)
+**Start-Stop'u ekrandan ve otomatik kapatma: araçta henüz denenmedi**
+
+- **Ayarlar → Aracın kendi ayarları → Start-Stop:** aracın bildirdiği durum görünür, dokununca açılır ya da kapanır.
+- **Motor her çalıştığında kapat** (kapalı gelir): motor 5 saniye çalıştıktan sonra araca durumu sorar, yalnızca açıksa tek bir kapatma
+  komutu gönderir ve sonucu yeniden sorar. Elle geri açarsanız karışmaz. Motor dururken komut göndermez.
+- İkisi için de "Üniteye komut göndermeye izin ver", otomatik kapatma için ayrıca "Yolculuk verilerini OBD'den al" açık olmalı.
+- Komut bilgisi, fabrika uygulamasının Golf 7 / Hiworld sürümünü (114) inceleyen
+  [android-start-stop](https://github.com/lleirborras/android-start-stop) projesinden alındı; kodu kullanılmadı.
+- Geri kalan her şey v2 ile aynı.
+
+**English**
+- **Start-stop page** (Setup → Car's own settings → Start-stop): shows the state the car reports and switches it from the screen.
+- **Turn off at every engine start** (off by default): asks the car first and sends a single "off" only if start-stop is on.
+- Experimental, **not tried in a car yet**. Everything else is the same as v2.
+
+---
+
+## 23 Aralık 2026 – v2
+**v2: ana projenin 4.21.2 sürümüyle birleştirme**
+
+Bu fork'un sürümleri artık ayrı numaralanıyor: bu sürümün adı **v2**.
+
+Uygulamanın yeni tabanı ana projenin güncel sürümü; bu fork'un araç özelliklerinin tamamı üzerinde duruyor. Kod derlendi ve
+birim testlerinden geçti, **araçta henüz denenmedi**. Uygulamanın adı ana projede olduğu gibi artık **MibDroid**.
+
+**Test sonrası düzeltmeler**
+- **Bluetooth:** telefonda müzik zaten çalarken Bluetooth'a geçince müzik artık durmuyor.
+- **Araç durumu:** birkaç uyarı aynı anda gelince liste tuşların arkasında kalmıyor; sığmayan satırlar kaydırılarak görülür.
+- Hız metinlerindeki yanlış "km/s" birimi düzeltildi.
+
+**Ana projeden gelen yenilikler**
+- **TW ünitede radyo ve Bluetooth, fabrika uygulaması açılmadan:** Ayarlar → Araç → "Üniteye komut göndermeye izin ver" açıkken Radyo
+  ekranı radyoyu doğrudan başlatır; Bluetooth müzikte şarkı, süre ve tuşlar ünitenin modülünden gelir, telefonlar launcher'ın kendi
+  sayfasından aranır, eşleştirilir ve bağlanır. İzin kapalıyken her şey eskisi gibidir: radyoyu ve telefonu fabrika uygulamaları yönetir.
+- **İnternet radyosu** (Ayarlar → Radyo → Radyo kaynağı): ülke seçimi, arama ve kayıtlı istasyonlar.
+- **Medya:** müzik videoları, müzik klasörü seçimi, tekrar ve karışık çalma tuşları, fabrika görünümlü Kaynak penceresi.
+- **Fabrika MIB grafikleri**, görünüm (skin) seçimi, sayfa animasyonları ve açılış ekranı (resim ya da video).
+- **MENU:** sınırsız favori, Favoriler klasörü, MIB tarzında uygulama simgeleri; Uygulamalar artık liste.
+- **Başlangıç bağlantıları:** açılışta Bluetooth, Wi-Fi ve CarPlay / Android Auto. Kapalı gelir.
+- **Bakım aralıkları** ayarlanabilir; yağ, bakım, muayene, lastik ve yakıt hatırlatmaları üst bantta gösterilir.
+- Navigasyon tuşu için başka bir uygulama seçilebilir; ilk kurulumda **kurulum yardımcısı** açılır.
+- TW ünitelerde USB okunurken ekranın donması giderildi.
+- 26 dil. Türkçede önce bu fork'un `Tr.java` tablosu kullanılır; 247 yeni metin eklendi.
+
+**Bu fork'a özel kararlar**
+- **Yazılım güncelleme** ana projeye değil bu depoya bakar ve yalnızca `main` dalının sürümlerini önerir. Diğer dallar test sürümüdür.
+- Cihaz raporu ve fabrika uygulamaları kimseye gönderilmez: derlemede gönderme anahtarı yok. Rapor yalnızca üniteye kaydedilir.
+- Dış sıcaklık (hava durumu) kaldırılmış olarak kaldı.
+- Ünitedeki tüm kayıtlı istasyonların üzerine yazan "otomatik kaydet" komutu engellendi.
+- İndirilecek dosyanın adı artık **TheCarLauncher_tw.apk**.
+
+**Araçta denenecekler:** komut izni açıkken radyonun açılıp kapanması; radyodan USB'ye ve Bluetooth'a geçiş; Bluetooth'ta şarkı adı ve
+tuşlar; telefon eşleştirme; direksiyon tuşlarının istasyonu bir kez mi iki kez mi atlattığı.
+
+**English**
+- Now based on version 4.21.2 of the original project, with this fork's car features on top. **Not tried in the car yet.**
+- With commands allowed, radio and Bluetooth work without opening the factory apps; phones are paired from the launcher.
+- Internet radio, music videos, repeat and shuffle, skins, boot screen, start-up connections, adjustable service intervals,
+  unlimited MENU favourites, setup assistant, 26 languages.
+- Fixed: playing music stopped when Bluetooth was chosen; a long Vehicle status list ran behind the buttons; "km/s" in Turkish texts.
+- Software update looks at this repository. Device reports are not sent to anyone.
+
 ## 5 Kasım 2026
 **Akü geçmişi, son 10 yolculuk ve yakıt tüketiminin hafızada tutulması**
 - **Araç → Akü geçmişi (yeni sayfa):** kontak açıldıktan birkaç saniye sonra, motor çalışmadan ölçülen dinlenme voltajı son 30 kayıt

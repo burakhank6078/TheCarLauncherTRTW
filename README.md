@@ -1,4 +1,6 @@
-# TheCarLauncher TR
+# TheCarLauncher TR (MibDroid)
+
+**Türkçe** · [English](README-EN.md)
 
 **VW Golf 7 (MQB) ve TW platformlu head unit'ler için Türkçe, VW MIB 2 görünümlü launcher.**
 
@@ -7,15 +9,14 @@ fork'udur ve proje sahibinin izniyle geliştirilmektedir. Orijinal proje fabrika
 sistemi görünümünde bir ana ekran uygulamasıdır; bu fork onu **TW (TopWay) tabanlı Android head
 unit'e** ve **Golf 7 Canbus verisine** uyarlar, arayüzü **Türkçeleştirir**.
 
-> *English:* A fork of LazarC11/TheCarLauncher for a VW Golf 7 (MQB) with a TW-platform Android head
-> unit (Allwinner A133, Hiworld Canbus box). Turkish UI, MIB 2 look kept, Canbus trip data, tyre
-> pressure, Bluetooth media keys, ambient light strip over BLE. The original project's README is in
-> [README-upstream.md](README-upstream.md).
+Uygulamanın cihazdaki adı ana projede olduğu gibi **MibDroid**'dir. Ana projenin README'si:
+[README-upstream.md](README-upstream.md).
 
 Kişisel, ticari olmayan bir hobi projesidir; hiçbir araç veya head unit üreticisiyle bağlantısı
 yoktur ([Telif ve lisanslar](#telif-ve-lisanslar)).
 
 ## İçindekiler
+- [Sürüm değişiklikleri](#sürüm-değişiklikleri)
 - [Test edilen donanım](#test-edilen-donanım)
 - [Bu fork'un eklediği özellikler](#bu-forkun-eklediği-özellikler)
 - [Durum: neler çalışıyor, neler yolda](#durum-neler-çalışıyor-neler-yolda)
@@ -27,6 +28,29 @@ yoktur ([Telif ve lisanslar](#telif-ve-lisanslar)).
 - [Upstream ile birleştirme ve çeviri](#upstream-ile-birleştirme-ve-çeviri)
 - [Ekran görüntüleri](#ekran-görüntüleri)
 - [Telif ve lisanslar](#telif-ve-lisanslar)
+
+## Sürüm değişiklikleri
+
+Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar: [CHANGELOG-TR.md](CHANGELOG-TR.md).
+
+| Sürüm | Tarih | Durum |
+| --- | --- | --- |
+| [v2.1 (build 68)](../../releases/tag/build-68) | 23 Aralık 2026 | Deneme; yalnızca derleme ve birim testleri geçti |
+| [v2 (build 67)](../../releases/tag/build-67) | 23 Aralık 2026 | Öykünücü testi geçti; araçta denenecek |
+| 4.5.0 ve öncesi | Ekim – Kasım 2026 | Eski taban |
+
+**v2.1 (deneme)**
+- **Start-Stop sayfası**: aracın bildirdiği durum görünür, ekrandan açılıp kapatılır.
+- **Motor her çalıştığında kapat** (kapalı gelir): önce araca sorar, yalnızca Start-Stop açıksa tek bir kapatma komutu gönderir.
+
+**v2**
+- Uygulamanın tabanı ana projenin **4.21.2** sürümü oldu; bu fork'un araç özellikleri onun üzerine taşındı.
+- Komut izni açıkken **radyo ve Bluetooth**, fabrika uygulaması açılmadan launcher'dan çalışır; telefonlar buradan eşleştirilir.
+- **İnternet radyosu**, müzik videoları, tekrar ve karışık çalma, görünüm (skin) seçimi, açılış ekranı ve başlangıç bağlantıları.
+- Ayarlanabilir **bakım aralıkları** ve hatırlatmalar, sınırsız MENU favorisi, kurulum yardımcısı, 26 dil.
+- Düzeltildi: çalan müziğin Bluetooth'a geçince durması, uzun Araç durumu listesinin tuşların arkasına girmesi, yanlış yazılan
+  "km/s" birimi.
+- Yazılım güncelleme bu depoya bakar; cihaz raporları kimseye gönderilmez.
 
 ## Test edilen donanım
 
@@ -43,7 +67,7 @@ Aynı TW yazılımını kullanan başka head unit'lerde de çalışması bekleni
 
 **Araç ve Canbus**
 - **Araç durumu**: kapılar, bagaj, sürücü kemeri, akü voltajı ve farlar canlı gösterilir. Sayfanın altındaki
-  üç tuş: **Servis**, **Canlı veri** ve **Ambijent**.
+  üç tuş: **Bakım**, **Canlı veri** ve **Ortam**.
 - **Gösterge paneli** (Araç → Canlı veri): hız, motor devri, akü voltajı, bu yolculuğun mesafesi, sürüş puanı ve
   dinlenme voltajı ortalaması.
 - **Gezi sayfaları (Canbus)**: *Başlangıçtan beri*, *Yakıt aldıktan sonra*, *Uzun süreli*; aracın kendi verisiyle:
@@ -55,15 +79,18 @@ Aynı TW yazılımını kullanan başka head unit'lerde de çalışması bekleni
 - **Uyarılar** (MIB açılır penceresi): sürüşte açık kapı / bagaj ve bağlanmamış sürücü kemeri; zayıf akü; şarj sorunu.
 - **Bekleme saati**: kontak kapandıktan birkaç saniye sonra MIB ünitelerindeki gibi siyah ekranda büyük saat.
   Dokununca launcher döner; ekran parlaklığına dokunulmaz.
-- **Aracın kendi ayarları** (Ayarlar → Navigasyon ve araç): fabrikadaki "Araç ayarı" uygulamasının **Işıklar**,
+- **Aracın kendi ayarları** (Ayarlar → "Navigasyon ve araç" başlığı): fabrikadaki "Araç ayarı" uygulamasının **Işıklar**,
   **Açma ve kapama** ve **Aynalar ve silecekler** sayfaları launcher içinden okunur ve (komut izni açıksa, onaydan sonra)
   değiştirilir.
+- **Start-Stop** (v2.1, deneme): aynı yerde; elle ya da motor her çalıştığında kapatma.
 - **Lastik basıncı sayfası** ve launcher içinden **lastik basıncı sıfırlama** (onaylı).
 - **Otomatik gece haritası**: farlar yanınca harita gece görünümüne geçer.
 
 **Medya, radyo, ışık**
 - **Radyo**: fabrika radyonun tunerini aynalar ve kumanda eder: frekans, RDS adı, 18 hafıza × 3 sayfa, band tuşu,
-  istasyon listesi, elle ayar, hafızaya kaydetme ve istasyon logoları. Ses fabrika radyodan çalmaya devam eder.
+  istasyon listesi, elle ayar, hafızaya kaydetme ve istasyon logoları. "Üniteye komut göndermeye izin ver"
+  açıkken launcher radyoyu fabrika uygulamasını açmadan kendisi başlatır (araçta denenmedi); kapalıyken ses fabrika radyodan çalar.
+- **İnternet radyosu** ve ana projenin 4.21.2 sürümüne kadarki yenilikleri (ayrıntı: CHANGELOG-TR.md).
 - **Konser salonu efekti**: launcher'ın kendi çaldığı müzikte (USB, yerel) salon yankısı ve geniş stereo, dört kademe; Bluetooth ve radyoya ulaşmaz.
 - **Bluetooth müzik**: şarkı bilgisi fabrika Bluetooth uygulamasının medya oturumundan gelir; sonraki / önceki /
   oynat-durdur tuşları fabrika uygulamasına gerçekten ulaşır; albüm kapağı internetten bulunur (kapatılabilir).
@@ -74,7 +101,7 @@ Aynı TW yazılımını kullanan başka head unit'lerde de çalışması bekleni
 **Genel**
 - **Türkçe arayüz**: Ayarlar → Dil. MIB 2 görünümü aynen korunur; yalnızca metinler Türkçedir
   (sesli navigasyon ve sokak adları dahil). Çeviriler `mib/Tr.java` içindedir.
-- **Uygulamalar** ekranında uzun basış menüsü (MENU'ye ekle, telefon / radyo uygulaması yap, bilgi, kaldır);
+- **Uygulamalar** listesinde uzun basış menüsü (MENU'ye ekle, telefon / radyo uygulaması yap, bilgi, kaldır);
   **Telefon** karosu fabrika Bluetooth uygulamasını (`com.tw.bt`) açar.
 - **Ayar yedeği**: ayarlar USB'ye tek dosya olarak kaydedilir ve geri yüklenir.
 - **Tanılama kaydedici** ve **uygulama içi ekran görüntüsü** (aşağıda).
@@ -83,12 +110,16 @@ Ayrıntılı geçmiş: [CHANGELOG-TR.md](CHANGELOG-TR.md). Protokol notları: [d
 
 ## Durum: neler çalışıyor, neler yolda
 
+"Çalışıyor" yazanlar v2'den önceki sürümlerle araçta görüldü. v2'nin tabanı değiştiği için hepsi araçta yeniden denenecek.
+
 | Özellik | Durum |
 | --- | --- |
 | Türkçe arayüz, MIB 2 görünümü | Çalışıyor |
 | Medya (USB / Bluetooth), şarkı bilgisi, kapak, tuşlar | Çalışıyor (direksiyon "sonraki / önceki" tuşları ara sıra gitmeyebilir; araştırılıyor) |
 | Gezi sayfaları, yolculuk geçmişi, lastik basıncı | Çalışıyor |
 | Radyo (fabrika tuneri) | Çalışıyor; fabrika radyonun logo veritabanı henüz okunmuyor |
+| Radyo ve Bluetooth, fabrika uygulaması açılmadan | **Yeni** (v2), araçta denenecek |
+| Start-Stop: ekrandan ve otomatik kapatma | **Deneme** (v2.1), araçta denenecek |
 | Ambiyans şeridi (BLE) | Çalışıyor (telefonun Bluetooth'u kapalı olmalı) |
 | Kapı / kemer uyarısı | Çalışıyor |
 | Kontak olayları: yolculuk özeti, akü uyarıları, bekleme saati, gösterge paneli | **Yeni**, araçta denenecek |
@@ -97,7 +128,7 @@ Ayrıntılı geçmiş: [CHANGELOG-TR.md](CHANGELOG-TR.md). Protokol notları: [d
 | Birimler, Park ve manevra, Çok işlevli ekran, Sürücü asistanı sayfaları | **Yolda** (fabrika uygulamasında çözüldü) |
 | Sürüş modu / ESC ayarları | **Yolda** |
 | Navigasyon (OpenStreetMap) | Upstream'den, internet / çevrimdışı harita |
-| Arama ekranı (rehber, arama kaydı) | **Yolda**; şimdilik fabrika Bluetooth uygulamasını açar |
+| Arama ekranı (rehber, arama kaydı) | **Yolda**; komut izni kapalıyken Telefon karosu fabrika Bluetooth uygulamasını açar |
 | Dış sıcaklık, soğutma suyu, yağ sıcaklığı | **Yeni**: OBD-II adaptörü (ELM327, klasik Bluetooth) ile, araçta denenecek; araç vermezse görünmez |
 
 Upstream'in QF cihaza özel parçaları (Goodocom Bluetooth eşleştirme sayfaları, QF tuner) TW
@@ -105,11 +136,14 @@ cihazlarda gizlenir veya kullanılmaz.
 
 ## Kurulum
 
-1. [Releases](../../releases) sayfasındaki en üst sürümden **TheCarLauncher.apk** dosyasını indirin.
-   Her push otomatik bir sürüm üretir (`build-N`); sürüm notu bu dosyadaki en yeni bölümdür.
+1. [Releases](../../releases) sayfasından istediğiniz sürümün **TheCarLauncher_tw.apk** dosyasını indirin
+   (*Pre-release* yazanlar test sürümüdür). Sürümler otomatik derlenir (`build-N`).
 2. USB belleğe koyup cihazda açın, gerekirse *Bilinmeyen kaynaklardan kurulum*a izin verin.
-   Eskisinin üzerine kurulur, ayarlar korunur.
-3. Home tuşuna basıp **Car Launcher**'ı seçin → *Her zaman*.
+   Eskisinin üzerine kurulur, ayarlar korunur. Eski sürüme dönmek için uygulamayı kaldırmak gerekir ve ayarlar
+   silinir; önce **Ayarlar → Ayar yedeği** ile yedek alın.
+3. Home tuşuna basıp **MibDroid**'i seçin → *Her zaman*.
+
+*Yazılım güncelleme* sayfası yalnızca `main` dalının sürümlerini önerir; test sürümleri elle kurulur.
 
 Android 5.0 veya üzeri gerekir.
 
@@ -117,9 +151,9 @@ Android 5.0 veya üzeri gerekir.
 
 | Ayar | Nerede | Ne işe yarar |
 | --- | --- | --- |
-| Dil → Türkçe | Ayarlar → Dil | Arayüz dili |
-| Gezi verilerini OBD'den al | Ayarlar → Araç | Gezi, araç durumu, uyarılar ve kontak olayları için araç verisini okur |
-| Üniteye komut göndermeye izin ver | Ayarlar → Araç | Lastik sıfırlama, Bluetooth / radyo kumandası ve aracın kendi ayarlarını okuma-değiştirme için gerekir |
+| Dil/Language → Türkçe | Ayarlar → Dil/Language | Arayüz dili |
+| Yolculuk verilerini OBD'den al | Ayarlar → Araç | Gezi, araç durumu, uyarılar ve kontak olayları için araç verisini okur |
+| Üniteye komut göndermeye izin ver | Ayarlar → Araç | Lastik sıfırlama, Bluetooth / radyo kumandası aracın kendi ayarlarını okuma-değiştirme ve Start-Stop için gerekir |
 | Araç bildirimleri, Kontak kapalıyken saat ekranı | Ayarlar → Araç | Yolculuk özeti, akü uyarıları ve bekleme saati (ikisi de açık gelir) |
 | Bildirim erişimi | Medya → Kaynak | Bluetooth şarkı bilgisi |
 | Bluetooth (yakındaki cihazlar) / Konum | İlk açılışta istenir | Ambiyans şeridini aramak için |
@@ -128,11 +162,12 @@ Android 5.0 veya üzeri gerekir.
 ## Güvenlik: araca komut gönderme
 
 Varsayılan olarak launcher araca ve üniteye **hiçbir şey göndermez**; yalnızca dinler. Bir şey gönderen her
-özellik (lastik sıfırlama, Bluetooth tuşları, radyo kumandası, aracın ayar sayfalarını isteme ve değiştirme)
+özellik (lastik sıfırlama, Bluetooth tuşları, radyo kumandası, aracın ayar sayfalarını isteme ve değiştirme, Start-Stop)
 **"Üniteye komut göndermeye izin ver"** anahtarının arkasındadır ve fabrika uygulamasının kullandığı mesajların
 aynısını kullanır. Aracın ayarlarını değiştirmeden önce launcher her açılışta bir kez onay sorar; izin verilen
 değerleri fabrika uygulamasının listelerinden aldığı için yalnızca bilinen değerler gönderilir, değerleri
-doğrulanmamış ayarlar salt okunur kalır. Kritik ayarlar (ör. ESC) eklenirse ayrıca onay penceresi ile sorulacaktır.
+doğrulanmamış ayarlar salt okunur kalır. Start-Stop komutu fabrika uygulamasının Golf 7 sürümünden alınmıştır ama araçta
+henüz doğrulanmadı; otomatik kapatma ayrıca kendi anahtarına bağlıdır, onay sormaz ve kontak başına en çok bir komut gönderir. Kritik ayarlar (ör. ESC) eklenirse ayrıca onay penceresi ile sorulacaktır.
 
 ## Sorun olursa: tanılama kaydı ve ekran görüntüsü
 
@@ -148,10 +183,11 @@ doğrulanmamış ayarlar salt okunur kalır. Kritik ayarlar (ör. ESC) eklenirse
 ## Derleme
 
 ```
-./gradlew assembleRelease
+./gradlew assembleTwRelease
 ```
 
-JDK 17 ve Android SDK (API 34) gerekir. GitHub Actions her push'ta APK üretir ve sürüm olarak yayınlar.
+JDK 17 ve Android SDK (API 34) gerekir. GitHub Actions her push'ta birim testlerini çalıştırır, APK üretir ve
+sürüm olarak yayınlar. Sahte bir TW ünitesiyle yapılan öykünücü testi (`tools/emulator-test`) yalnızca istenince çalışır.
 
 **İmza anahtarı:** CI, APK'yı GitHub secret'larındaki anahtarla imzalar (`SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`). Secret yoksa (fork, pull request ya da yerel derleme) `keystore/` altındaki anahtar kullanılır. Anahtar değişirse yeni sürüm eskisinin üzerine kurulamaz; önce Ayar yedeği alıp uygulamayı kaldırın.
 
@@ -168,8 +204,15 @@ eksik çevirileri listeler; eklenir, bülten `CHANGELOG-TR.md` dosyasına yazıl
 
 ## Ekran görüntüleri
 
-Bu cihazdan alınan görüntüler eklenecek. Upstream'in İngilizce görüntüleri
-[README-upstream.md](README-upstream.md) içinde bulunur.
+v2'nin 1024×600 öykünücü görüntüleri; değerler deneme verisidir, araçtan alınmamıştır. Alttaki Android tuşları öykünücüye aittir.
+
+| | |
+| --- | --- |
+| ![MENU](docs/screenshots/tr/menu.png) | ![Araç durumu](docs/screenshots/tr/arac-durumu.png) |
+| ![Gösterge paneli](docs/screenshots/tr/gosterge-paneli.png) | ![Yolculuk özeti](docs/screenshots/tr/yolculuk-ozeti.png) |
+| ![Bekleme saati](docs/screenshots/tr/bekleme-saati.png) | ![Aracın kendi ayarları: Işıklar](docs/screenshots/tr/arac-ayarlari.png) |
+
+Ana projenin İngilizce görüntüleri [README-upstream.md](README-upstream.md) içindedir.
 
 ## Telif ve lisanslar
 
