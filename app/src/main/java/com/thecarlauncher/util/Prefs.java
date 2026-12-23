@@ -13,6 +13,8 @@ public final class Prefs {
     public static final String UNITS = "units";
     public static final String VEHICLE = "vehicle_name";
     public static final String NAV_PKG = "nav_pkg";
+    /** The Navigation tile opens the chosen navigation app instead of the launcher's navigation. */
+    public static final String NAV_USE_APP = "nav_use_app";
     public static final String PHONE_PKG = "phone_pkg";
     public static final String HOME_ADDR = "home_addr";
     public static final String WORK_ADDR = "work_addr";
@@ -20,6 +22,10 @@ public final class Prefs {
     public static final String MAP_ZOOM = "map_zoom";
     public static final String RESUME_MEDIA = "resume_media";
     public static final String FAVOURITES = "favourites";
+    /** Apps in the Favourites folder on MENU page 2 ("key|key|"). */
+    public static final String FOLDER = "fav_folder";
+    /** App icons redrawn in the factory MIB style (true) or the apps' own icons. */
+    public static final String MIB_ICONS = "mib_icons";
     public static final String LAST_QUEUE = "last_queue";
     public static final String LAST_TRACK = "last_track";
     public static final String LAST_POS = "last_pos";
@@ -130,6 +136,18 @@ public final class Prefs {
 
     public static void put(Context c, String key, int value) {
         of(c).edit().putInt(key, value).apply();
+    }
+
+    public static long longVal(Context c, String key, long def) {
+        try {
+            return of(c).getLong(key, def);
+        } catch (ClassCastException e) {
+            return def;
+        }
+    }
+
+    public static void put(Context c, String key, long value) {
+        of(c).edit().putLong(key, value).apply();
     }
 
     public static boolean use24h(Context c) {

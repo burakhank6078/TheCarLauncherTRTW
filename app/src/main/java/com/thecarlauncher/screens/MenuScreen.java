@@ -17,11 +17,15 @@ import com.thecarlauncher.util.Prefs;
 
 import java.util.List;
 
-/** The MENU page: 4×2 tiles, a second page of favourite apps, page dots at the bottom. */
+/**
+ * The MENU page: 4×2 tiles, then pages of favourite apps (8 tiles each, as many pages as needed;
+ * the Favourites folder first), page dots at the bottom.
+ */
 public class MenuScreen extends Screen implements AppRepository.Listener {
     private MibPager pager;
     private LinearLayout dots;
-    private Grid favPage;
+    /** Favourites shown on the pages after the first, to rebuild only when they change. */
+    private String favShown;
 
     public MenuScreen(LauncherActivity act) {
         super(act);
@@ -54,14 +58,12 @@ public class MenuScreen extends Screen implements AppRepository.Listener {
             public void run() { act.show(LauncherActivity.VEHICLE, true); }
         }));
         main.add(tile(Mib.t(act, "Navigacija", "Navigation"), R.drawable.ui_tile_nav, new Runnable() {
-            public void run() { act.show(LauncherActivity.NAV, true); }
+            public void run() { act.openNavigation(); }
         }));
         main.add(tile(Mib.t(act, "Podešavanja", "Setup"), R.drawable.ui_tile_settings, new Runnable() {
             public void run() { act.show(LauncherActivity.SETTINGS, true); }
         }));
         pager.addView(main);
-        favPage = new Grid();
-        pager.addView(favPage);
         root.addView(pager);
 
         dots = new LinearLayout(act);
@@ -76,7 +78,6 @@ public class MenuScreen extends Screen implements AppRepository.Listener {
                 updateDots(page);
             }
         });
-        buildDots();
         buildFavourites();
         return root;
     }
@@ -93,51 +94,74 @@ public class MenuScreen extends Screen implements AppRepository.Listener {
     }
 
     private void buildFavourites() {
-        favPage.removeAllViews();
         List<AppRepository.App> favs = AppRepository.get(act).favourites();
+        StringBuilder sig = new StringBuilder();
+        boolean mib = Prefs.bool(act, Prefs.MIB_ICONS, true);
+        for (AppRepository.App a : favs) sig.append(a.key()).append(a.tile != null ? "+|" : "|");
+        sig.append(Mib.t(act, "Omiljene", "Favourites")).append(mib);
+        if (sig.toString().equals(favShown)) return;
+        favShown = sig.toString();
+
+        // Folder first, then the apps, then "Add"; 8 tiles a page, as many pages as that takes.
+        List<View> tiles = new java.util.ArrayList<>();
+        MibTile folder = mib ? MibTile.artwork(act, Mib.t(act, "Omiljene", "Favourites"),
+                com.thecarlauncher.apps.IconStyler.resTile(act, R.drawable.ui_ic_folder))
+                : new MibTile(act, Mib.t(act, "Omiljene", "Favourites"), R.drawable.ui_ic_folder);
+        folder.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                act.openFolder();
+            }
+        });
+        tiles.add(folder);
         for (final AppRepository.App a : favs) {
-            MibTile t = new MibTile(act, a.label, a.icon, true);
+            MibTile t = a.tile != null ? MibTile.artwork(act, a.label, a.tile) : new MibTile(act, a.label, a.icon, true);
             t.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     AppRepository.launch(act, a);
                 }
             });
-            favPage.add(t);
+            tiles.add(t);
         }
-        if (favs.size() < 8) {
-            MibTile add = new MibTile(act, Mib.t(act, "Dodaj", "Add"), R.drawable.ui_ic_plus);
-            add.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    act.show(LauncherActivity.APPS, true);
-                }
-            });
-            favPage.add(add);
+        MibTile add = mib ? MibTile.artwork(act, Mib.t(act, "Dodaj", "Add"),
+                com.thecarlauncher.apps.IconStyler.resTile(act, R.drawable.ui_ic_plus))
+                : new MibTile(act, Mib.t(act, "Dodaj", "Add"), R.drawable.ui_ic_plus);
+        add.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                act.show(LauncherActivity.APPS, true);
+            }
+        });
+        tiles.add(add);
+
+        int keep = pager.page();
+        while (pager.getChildCount() > 1) pager.removeViewAt(pager.getChildCount() - 1);
+        Grid page = null;
+        for (int i = 0; i < tiles.size(); i++) {
+            if (i % 8 == 0) {
+                page = new Grid();
+                pager.addView(page);
+            }
+            page.add(tiles.get(i));
         }
+        buildDots();
+        if (keep >= pager.getChildCount()) pager.setPage(pager.getChildCount() - 1);
     }
 
     private void buildDots() {
         dots.removeAllViews();
         for (int i = 0; i < pager.getChildCount(); i++) {
             View d = new View(act);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Mib.px(act, 13), Mib.px(act, 13));
-            lp.leftMargin = lp.rightMargin = Mib.px(act, 5);
+            // The factory dot picture (26×24) has its own spacing around the dot.
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Mib.px(act, 26), Mib.px(act, 24));
             dots.addView(d, lp);
         }
         updateDots(pager.page());
     }
 
     private void updateDots(int page) {
-        for (int i = 0; i < dots.getChildCount(); i++) {
-            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-            g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            g.setColor(i == page ? Mib.BLUE : 0xFFE6E6EA);
-            View d = dots.getChildAt(i);
-            d.setBackground(g);
-            d.setScaleX(i == page ? 1.2f : 0.85f);
-            d.setScaleY(i == page ? 1.2f : 0.85f);
-        }
+        for (int i = 0; i < dots.getChildCount(); i++) Mib.pageDot(dots.getChildAt(i), i == page);
     }
 
     @Override

@@ -80,7 +80,7 @@ public final class StreetName implements LocationTracker.Listener {
             @Override
             public void run() {
                 String o = offline ? OfflineMaps.get(app).streetAt(l.getLatitude(), l.getLongitude(), bearing, moving,
-                        "sr".equals(Prefs.str(app, Prefs.LANGUAGE, "sr")) ? "sr" : "en") : null;
+                        com.thecarlauncher.util.Lang.current(app)) : null;
                 // Online only now and then (rate limits), and only when the maps have no name.
                 final String s = o != null ? o
                         : SystemClock.elapsedRealtime() - lastOnlineAt >= MIN_INTERVAL_MS ? online(l) : null;
@@ -126,15 +126,14 @@ public final class StreetName implements LocationTracker.Listener {
     private String nominatim(double lat, double lon) {
         HttpURLConnection con = null;
         try {
-            String pl = Prefs.str(app, Prefs.LANGUAGE, "sr");
-            String lang = "en".equals(pl) ? "en" : "tr".equals(pl) ? "tr,en" : "sr-Latn,sr,hr,bs,en";
+            String lang = com.thecarlauncher.util.Lang.acceptLanguage(app);
             URL u = new URL(String.format(Locale.US,
                     "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&addressdetails=1&lat=%.6f&lon=%.6f",
                     lat, lon));
             con = (HttpURLConnection) u.openConnection();
             con.setConnectTimeout(6000);
             con.setReadTimeout(8000);
-            con.setRequestProperty("User-Agent", "TheCarLauncher/2 (personal Android head unit launcher)");
+            con.setRequestProperty("User-Agent", "MibDroid/2 (personal Android head unit launcher)");
             con.setRequestProperty("Accept-Language", lang);
             if (con.getResponseCode() != 200) return null;
             BufferedReader in = new BufferedReader(new InputStreamReader(con.getInputStream(), "UTF-8"));
@@ -157,7 +156,6 @@ public final class StreetName implements LocationTracker.Listener {
     }
 
     private Locale locale() {
-        String pl = Prefs.str(app, Prefs.LANGUAGE, "sr");
-        return "en".equals(pl) ? Locale.ENGLISH : "tr".equals(pl) ? new Locale("tr", "TR") : new Locale("sr", "RS");
+        return com.thecarlauncher.util.Lang.locale(app);
     }
 }

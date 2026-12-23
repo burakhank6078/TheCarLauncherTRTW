@@ -63,7 +63,9 @@ Aynı TW yazılımını kullanan başka head unit'lerde de çalışması bekleni
 
 **Medya, radyo, ışık**
 - **Radyo**: fabrika radyonun tunerini aynalar ve kumanda eder: frekans, RDS adı, 18 hafıza × 3 sayfa, band tuşu,
-  istasyon listesi, elle ayar, hafızaya kaydetme ve istasyon logoları. Ses fabrika radyodan çalmaya devam eder.
+  istasyon listesi, elle ayar, hafızaya kaydetme ve istasyon logoları. "Üniteye komut göndermeye izin ver"
+  açıkken launcher radyoyu fabrika uygulamasını açmadan kendisi başlatır (araçta denenmedi); kapalıyken ses fabrika radyodan çalar.
+- **İnternet radyosu** ve ana projenin 4.21.2 sürümüne kadarki yenilikleri (ayrıntı: CHANGELOG-TR.md).
 - **Konser salonu efekti**: launcher'ın kendi çaldığı müzikte (USB, yerel) salon yankısı ve geniş stereo, dört kademe; Bluetooth ve radyoya ulaşmaz.
 - **Bluetooth müzik**: şarkı bilgisi fabrika Bluetooth uygulamasının medya oturumundan gelir; sonraki / önceki /
   oynat-durdur tuşları fabrika uygulamasına gerçekten ulaşır; albüm kapağı internetten bulunur (kapatılabilir).
@@ -105,7 +107,7 @@ cihazlarda gizlenir veya kullanılmaz.
 
 ## Kurulum
 
-1. [Releases](../../releases) sayfasındaki en üst sürümden **TheCarLauncher.apk** dosyasını indirin.
+1. [Releases](../../releases) sayfasındaki en üst sürümden **TheCarLauncher_tw.apk** dosyasını indirin.
    Her push otomatik bir sürüm üretir (`build-N`); sürüm notu bu dosyadaki en yeni bölümdür.
 2. USB belleğe koyup cihazda açın, gerekirse *Bilinmeyen kaynaklardan kurulum*a izin verin.
    Eskisinin üzerine kurulur, ayarlar korunur.

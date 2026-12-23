@@ -26,6 +26,7 @@ import java.util.regex.Pattern;
  * + name per device, "SH" when done), {@code AT#DB<addr>} pair. Whether a phone is connected and
  * which one comes from the factory app's properties {@code sys.qf.bt.is.connect} and
  * {@code persist.sys.qf.bt.connect.addr}.
+ * On hzbhd units the same is done through the nForce "hzbhd.bluetooth" service (HzbhdService).
  */
 public final class BtDevices {
     public static final class Device {
@@ -56,6 +57,14 @@ public final class BtDevices {
     private boolean searching;
     private String connecting;
     private long connectStarted;
+    /**
+     * nForce (hzbhd): a new phone is being paired; it is connected only once the module lists it
+     * as paired (connecting while the pairing runs cancels it on these modules).
+     */
+    private boolean pairing, pairFallback;
+    private int pairTicks;
+    /** Addresses in the module's own paired list (last answer). */
+    private final java.util.Set<String> modulePaired = new java.util.HashSet<>();
 
     public static synchronized BtDevices get(Context c) {
         if (instance == null) instance = new BtDevices(c.getApplicationContext());
@@ -65,6 +74,53 @@ public final class BtDevices {
     private BtDevices(Context c) {
         app = c;
         load();
+        HzbhdService.PhoneListener phones = new HzbhdService.PhoneListener() {
+                @Override
+                public void onPairedList(final String[] a, final String[] n) {
+                    main.post(new Runnable() {
+                        public void run() {
+                            modulePaired.clear();
+                            for (int i = 0; i < a.length; i++) modulePaired.add(norm(a[i]));
+                            for (int i = 0; i < a.length; i++) remember(a[i], clean(n != null && i < n.length ? n[i] : null));
+                            changed();
+                        }
+                    });
+                }
+
+                @Override
+                public void onFound(final String address, final String name) {
+                    main.post(new Runnable() {
+                        public void run() {
+                            String ad = norm(address);
+                            if (ad.length() != 12) return;
+                            found.put(ad, new Device(ad, clean(name)));
+                            changed();
+                        }
+                    });
+                }
+
+                @Override
+                public void onPhonesChanged() {
+                    main.post(new Runnable() {
+                        public void run() {
+                            TwBluetooth tw = twModule();
+                            if (tw != null && searching && !tw.searching()) {
+                                searching = false;
+                                LoadingBanner.stop("bt-search");
+                            }
+                            // Paired (or failed): the paired list says which.
+                            if (pairing) hz().requestPaired();
+                            changed();
+                        }
+                    });
+                }
+            };
+        if ("hzbhd".equals(com.thecarlauncher.unit.Unit.ID)) HzbhdService.get(c).setPhoneListener(phones);
+        TwBluetooth tw = twModule();
+        if (tw != null) {
+            tw.setPhoneListener(phones);
+            tw.requestPaired();
+        }
         goc().addLineListener(new GocBluetooth.LineListener() {
             @Override
             public void onLine(final String line) {
@@ -76,6 +132,63 @@ public final class BtDevices {
     }
 
     private GocBluetooth goc() { return GocBluetooth.get(app); }
+
+    /** hzbhd unit whose nForce Bluetooth service answers: everything goes through it. */
+    public boolean nforce() {
+        if (twModule() != null) return true;
+        return "hzbhd".equals(com.thecarlauncher.unit.Unit.ID) && HzbhdService.get(app).btAvailable();
+    }
+
+    /**
+     * The unit's own Bluetooth module, behind one face: hzbhd's nForce service or the TopWay
+     * module on TWUtil channel 8. Both pair, list and connect phones themselves.
+     */
+    private interface Module {
+        String[] btPhone();
+        void requestPaired();
+        void scan(boolean on);
+        void pair(String address);
+        void btConnect(String address, String name);
+        void disconnectAll();
+        void unpair(String address);
+        String localName();
+    }
+
+    private TwBluetooth twModule() {
+        if (!"tw".equals(com.thecarlauncher.unit.Unit.ID)) return null;
+        return TwService.get(app).module();
+    }
+
+    private Module hz() {
+        final TwBluetooth tw = twModule();
+        if (tw != null) {
+            return new Module() {
+                public String[] btPhone() { return tw.phone(); }
+                public void requestPaired() { tw.requestPaired(); }
+                public void scan(boolean on) { tw.scan(on); }
+                public void pair(String address) { tw.pair(address); }
+                public void btConnect(String address, String name) { tw.connect(address); }
+                public void disconnectAll() { tw.disconnect(); }
+                // The module can only clear its whole paired list: the phone is forgotten here.
+                public void unpair(String address) {}
+                public String localName() { return tw.localName(); }
+            };
+        }
+        final HzbhdService h = HzbhdService.get(app);
+        return new Module() {
+            public String[] btPhone() { return h.btPhone(); }
+            public void requestPaired() { h.requestPaired(); }
+            public void scan(boolean on) { h.scan(on); }
+            public void pair(String address) { h.pair(address); }
+            public void btConnect(String address, String name) { h.btConnect(address, name); }
+            public void disconnectAll() { h.disconnectAll(); }
+            public void unpair(String address) { h.unpair(address); }
+            public String localName() { return h.localName(); }
+        };
+    }
+
+    /** {address, name} of the phone the nForce module has connected, or null. */
+    private String[] hzPhone() { return hz().btPhone(); }
 
     public void addListener(Listener l) { if (!listeners.contains(l)) listeners.add(l); }
 
@@ -101,14 +214,22 @@ public final class BtDevices {
 
     /** False when the connection property cannot be read (then nothing is decided from it). */
     public boolean knowsState() {
+        if (nforce()) return true;
         String v = prop("sys.qf.bt.is.connect");
         return v != null && !v.isEmpty();
     }
 
-    public boolean isConnected() { return "true".equals(prop("sys.qf.bt.is.connect")); }
+    public boolean isConnected() {
+        if (nforce()) return hzPhone() != null;
+        return "true".equals(prop("sys.qf.bt.is.connect"));
+    }
 
     /** Address of the connected phone, or null. */
     public String connectedAddress() {
+        if (nforce()) {
+            String[] p = hzPhone();
+            return p == null ? null : norm(p[0]);
+        }
         if (!isConnected()) return null;
         String a = norm(prop("persist.sys.qf.bt.connect.addr"));
         return a.length() == 12 && !a.equals("000000000000") ? a : null;
@@ -136,6 +257,10 @@ public final class BtDevices {
 
     /** Name of the connected phone from the factory BT service (its "btBinderPool" service). */
     public String connectedName() {
+        if (nforce()) {
+            String[] p = hzPhone();
+            return p == null ? null : clean(p[1]);
+        }
         android.os.Parcel d = null, r = null;
         try {
             Class<?> sm = Class.forName("android.os.ServiceManager");
@@ -176,6 +301,7 @@ public final class BtDevices {
 
     /** The unit's own Bluetooth name, as phones see it. */
     public String localName() {
+        if (nforce()) return hz().localName();
         String n = prop("persist.sys.qf.bt.local.name");
         return n == null || n.isEmpty() ? null : n;
     }
@@ -221,7 +347,8 @@ public final class BtDevices {
     public void forget(String address) {
         String a = norm(address);
         known.remove(a);
-        goc().send("CV" + a);
+        if (nforce()) hz().unpair(pretty(a));
+        else goc().send("CV" + a);
         save();
         changed();
     }
@@ -230,6 +357,10 @@ public final class BtDevices {
 
     /** Asks the module for its paired list (a few times: we only see part of the line). */
     public void refresh() {
+        if (nforce()) {
+            hz().requestPaired();
+            return;
+        }
         goc().start();
         goc().listen(4000);
         for (int i = 0; i < 3; i++) {
@@ -239,16 +370,34 @@ public final class BtDevices {
         }
     }
 
+    /** TopWay's module searches while a phone is connected (its factory app does so too). */
+    public boolean searchWhileConnected() { return twModule() != null; }
+
     public void search() {
-        if (isConnected()) {
+        if (isConnected() && !searchWhileConnected()) {
             LoadingBanner.flash("bt-search", LoadingBanner.t("Prvo odspoji telefon", "Disconnect the phone first"), 2500);
             return;
         }
-        goc().start();
+        final boolean nf = nforce();
+        if (!nf) goc().start();
         found.clear();
         searching = true;
         changed();
         LoadingBanner.start("bt-search", LoadingBanner.t("Traženje uređaja…", "Searching for devices…"));
+        if (nf) {
+            hz().scan(true);
+            // TopWay's module ends the search itself and says so: give it up to 45 s.
+            main.postDelayed(new Runnable() {
+                public void run() {
+                    if (!searching) return;
+                    hz().scan(false);
+                    searching = false;
+                    LoadingBanner.stop("bt-search");
+                    changed();
+                }
+            }, twModule() != null ? 45000 : 15000);
+            return;
+        }
         goc().listen(16000);
         main.postDelayed(new Runnable() {
             public void run() { goc().send("SD"); }
@@ -271,9 +420,11 @@ public final class BtDevices {
 
     private void connect(final Device d, final boolean pair) {
         if (connecting != null) return;
-        goc().start();
+        final boolean nf = nforce();
+        if (!nf) goc().start();
         if (searching) {
-            goc().send("ST");
+            if (nf) hz().scan(false);
+            else goc().send("ST");
             searching = false;
             LoadingBanner.stop("bt-search");
         }
@@ -284,6 +435,25 @@ public final class BtDevices {
         changed();
         LoadingBanner.start("bt-connect", LoadingBanner.t((pair ? "Uparivanje sa " : "Povezivanje sa ") + d.label() + "…",
                 (pair ? "Pairing with " : "Connecting to ") + d.label() + "…"));
+        if (nf) {
+            if (cur != null) hz().disconnectAll();
+            main.postDelayed(new Runnable() {
+                public void run() {
+                    if (pair) {
+                        // Pair only; the watch connects once the module lists the phone as paired
+                        // (the phone may ask to confirm the code first).
+                        pairing = true;
+                        pairFallback = false;
+                        pairTicks = 0;
+                        hz().pair(pretty(d.address));
+                    } else {
+                        hz().btConnect(pretty(d.address), d.name);
+                    }
+                }
+            }, cur != null ? 1500 : 100);
+            main.postDelayed(watch, 1000);
+            return;
+        }
         if (cur != null) goc().send("CD");
         main.postDelayed(new Runnable() {
             public void run() {
@@ -304,6 +474,35 @@ public final class BtDevices {
         @Override
         public void run() {
             if (connecting == null) return;
+            if (pairing) {
+                long t = System.currentTimeMillis() - connectStarted;
+                if (modulePaired.contains(connecting)) {
+                    // Paired: now connect calls and music, with the usual time to do so.
+                    pairing = false;
+                    connectStarted = System.currentTimeMillis();
+                    Device d = found.get(connecting);
+                    hz().btConnect(pretty(connecting), d != null ? d.name : null);
+                } else if (t > 25000 && !pairFallback) {
+                    // No paired list answer: some modules pair on connect instead.
+                    pairFallback = true;
+                    Device d = found.get(connecting);
+                    hz().btConnect(pretty(connecting), d != null ? d.name : null);
+                } else if (t > 60000) {
+                    pairing = false;
+                    connecting = null;
+                    LoadingBanner.stop("bt-connect");
+                    LoadingBanner.flash("bt-connect-fail", LoadingBanner.t("Povezivanje nije uspelo — uključi Bluetooth na telefonu",
+                            "Could not connect — turn on Bluetooth on the phone"), 3500);
+                    changed();
+                    return;
+                } else if (++pairTicks % 3 == 0) {
+                    hz().requestPaired();
+                }
+                if (pairing || !connecting.equals(connectedAddress())) {
+                    main.postDelayed(this, 700);
+                    return;
+                }
+            }
             String a = connectedAddress();
             if (connecting.equals(a)) {
                 Device d = known.get(a);
@@ -314,7 +513,7 @@ public final class BtDevices {
                 LoadingBanner.stop("bt-connect");
                 LoadingBanner.flash("bt-connected", LoadingBanner.t("Povezano: ", "Connected: ") + label, 2500);
                 // BT audio becomes the source (done already when "BT audio on connect" is on).
-                if (!Prefs.bool(app, Prefs.BT_AUTO_SELECT, true)) MediaHub.get(app).select(MediaHub.BLUETOOTH);
+                if (!Prefs.bool(app, Prefs.BT_AUTO_SELECT, true) || nforce()) MediaHub.get(app).select(MediaHub.BLUETOOTH);
                 changed();
                 return;
             }
@@ -331,8 +530,12 @@ public final class BtDevices {
     };
 
     public void disconnect() {
-        goc().start();
-        goc().send("CD");
+        if (nforce()) {
+            hz().disconnectAll();
+        } else {
+            goc().start();
+            goc().send("CD");
+        }
         main.postDelayed(new Runnable() {
             public void run() { changed(); }
         }, 1500);

@@ -38,17 +38,20 @@ public final class BringBack {
         if (!Ui.start(c, i)) Ui.start(c, new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
     }
 
-    public static void toMedia(Context c) { toLauncher(c, "media"); }
+    public static void toMedia(Context c) { to(c, "media"); }
 
-    /** Brings the launcher up on whatever screen it was on. */
-    public static void toLauncher(Context c) { toLauncher(c, null); }
+    /** Brings the launcher back on the given screen ("media", "radio", …). */
+    public static void toScreen(Context c, String screen) { to(c, screen); }
 
-    private static void toLauncher(Context c, String screen) {
+    /** Brings the launcher back as it was (no screen change). */
+    public static void toLauncher(Context c) { to(c, null); }
+
+    private static void to(Context c, String screen) {
         final Context app = c.getApplicationContext();
         final View pixel = canOverlay(app) ? addPixel(app) : null;
-        Intent back = new Intent(app, LauncherActivity.class)
-                .putExtra(LauncherActivity.EXTRA_SCREEN, screen)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+        Intent back = new Intent(app, LauncherActivity.class);
+        if (screen != null) back.putExtra(LauncherActivity.EXTRA_SCREEN, screen);
+        back.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
                         | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         Ui.start(app, back);
         // Second route: move our task to the front (allowed in the same situations).

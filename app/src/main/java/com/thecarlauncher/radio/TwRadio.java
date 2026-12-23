@@ -22,8 +22,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * (and the station name as text), 3 = signal, 4 = preset slot; 0x402 = one entry of the preset list (arg1 = slot |
  * band &lt;&lt; 8 | PI &lt;&lt; 16, arg2 = frequency, text = name); 0x404 and 0x405 = RDS name and text; 0x301 =
  * the unit's active source (radio when arg1 == 1). Frequencies are in 10 kHz on FM (10230 = 102.30 MHz) and in kHz
- * on AM. The launcher only mirrors and remote controls it: the factory radio app keeps playing and owns the audio.
- * Commands go out only with the "Allow sending commands" switch on.
+ * on AM. The one user of this channel in the launcher (media.TwService hands the radio to it).
+ * Commands go out only with the "Allow sending commands" switch on; with it on, the launcher can also make the radio the
+ * unit's source ({@link #enterRadio}), else it only mirrors the factory radio app, which then owns the audio.
  */
 public final class TwRadio {
     public interface Listener { void onTwRadioChanged(); }
@@ -397,6 +398,7 @@ public final class TwRadio {
             sp.edit().putInt(SUSPECT, 0).commit(); // it opened fine: earlier strikes are forgotten
             AppLog.d(app, "RADIO", "radio channel open (module " + MODULE + ", " + IDS.length + " ids)");
             requestState();
+            if (enterWhenOpen) enterRadio();
             return true;
         } catch (Throwable t) {
             Throwable c = t.getCause() != null ? t.getCause() : t;
@@ -449,7 +451,8 @@ public final class TwRadio {
     }
 
     private void send(final int what, final int a, final int b) {
-        if (!canSend()) return;
+        // 1025,0 is the radio's AUTO STORE: it would overwrite every station saved in the unit. Never sent.
+        if (!canSend() || !allowed(what, a)) return;
         io.post(new Runnable() {
             @Override
             public void run() {
@@ -484,6 +487,44 @@ public final class TwRadio {
                 }
             }
         });
+    }
+
+    /** False for the one command that must never go out: 1025,0 stores over all the unit's presets. */
+    static boolean allowed(int what, int a) { return !(what == 1025 && a == 0); }
+
+    /** True when the "Allow sending commands" switch is on (the channel may still be opening). */
+    public boolean commandsAllowed() { return Prefs.bool(app, Prefs.TW_COMMANDS, false); }
+
+    private static final int MSG_ACTIVITY = 40465, MSG_SOURCE = 40448;
+    /** The radio was asked for while the channel was still opening. */
+    private volatile boolean enterWhenOpen;
+
+    /**
+     * Makes the radio the unit's source without the factory app (as on a TS10, from the upstream project): "radio screen in
+     * front" switches the MCU radio on, then the source becomes the radio. Remembered while the channel is still opening.
+     */
+    public void enterRadio() {
+        enterWhenOpen = !opened;
+        if (!canSend()) return;
+        send(MSG_ACTIVITY, 192, 1);
+        io.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    cls.getMethod("write", int.class, int.class).invoke(util, MSG_SOURCE, 1);
+                    AppLog.d(app, "RADIO", "write 0x9e00 1");
+                } catch (Throwable t) {
+                    AppLog.d(app, "RADIO", "write failed: " + (t.getCause() != null ? t.getCause() : t));
+                }
+            }
+        });
+        requestState();
+    }
+
+    /** Like Back in the factory radio app: the MCU switches the radio off and Android media plays again. */
+    public void exitRadio() {
+        enterWhenOpen = false;
+        send(MSG_ACTIVITY, 192, 129);
     }
 
     /** True once the unit has said which source is active (so "not the radio" can be told from "not known yet"). */

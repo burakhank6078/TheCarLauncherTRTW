@@ -91,6 +91,108 @@ public final class MediaHub {
 
     public BluetoothSource bluetooth() { return bt; }
 
+    // ---- android.car / SYU units: Bluetooth music through the unit's own service ------------
+
+    private Handler carWorker;
+    private String[] carSong;
+    private int carState = -1;
+    /** Song length / position from the unit (ms); position counted here when the unit has none. */
+    private long carDur, carPos = -1, carPosAt, carCounted, carCountedAt;
+
+    private UnitBackend car() { return UnitBackend.Get.of(app); }
+
+    /** BT audio on an android.car / SYU unit: song, state and controls come from its service. */
+    private boolean carBt() {
+        UnitBackend u = car();
+        if (u == null || !btSelected) return false;
+        if (u instanceof HcnService) return ((HcnService) u).btAvailable();
+        // TopWay: the unit's own Bluetooth module (TWUtil channel 8); with Android's Bluetooth
+        // (persist.tw.bt.module=0) the music is the com.tw.bt app's media session instead.
+        if (u instanceof TwService) return ((TwService) u).hasOwnBluetooth();
+        return u instanceof HzbhdService ? ((HzbhdService) u).btAvailable() : u.available();
+    }
+
+    private Handler carWorker() {
+        if (carWorker == null) {
+            android.os.HandlerThread t = new android.os.HandlerThread("car-bt");
+            t.start();
+            carWorker = new Handler(t.getLooper());
+        }
+        return carWorker;
+    }
+
+    private void carSend(final Runnable command) {
+        carWorker().post(command);
+        main.removeCallbacks(carPoll);
+        main.postDelayed(carPoll, 400);
+    }
+
+    /** Bluetooth becomes the unit's source; its app may come up, then the launcher returns and plays. */
+    private void selectCarBluetooth() {
+        carWorker().post(new Runnable() {
+            @Override
+            public void run() {
+                car().enterBluetooth();
+                car().btPlay();
+                UnitReturn.watch(app, car(), car().btPackage(), "media");
+            }
+        });
+        main.removeCallbacks(carPoll);
+        main.post(carPoll);
+    }
+
+    /** Leaving BT audio for another source: the unit's sound goes back to Android media. */
+    private void leaveCarBluetooth() {
+        if (car() == null) return;
+        main.removeCallbacks(carPoll);
+        carWorker().post(new Runnable() {
+            @Override
+            public void run() {
+                car().exitBluetooth();
+            }
+        });
+    }
+
+    /** Song and play state from the car service while BT audio is the source. */
+    private final Runnable carPoll = new Runnable() {
+        @Override
+        public void run() {
+            if (!carBt()) return;
+            carWorker().post(new Runnable() {
+                @Override
+                public void run() {
+                    final String[] song = car().btSong();
+                    final int state = car().btPlaying();
+                    final long dur = car().btDurationMs(), pos = car().btPositionMs();
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            long now = SystemClock.elapsedRealtime();
+                            String oldTitle = carSongPart(0);
+                            boolean ch = state != carState || !java.util.Arrays.equals(song, carSong) || dur != carDur;
+                            carSong = song;
+                            // Unit without a position: count it here from the song's start.
+                            String title = carSongPart(0);
+                            if (title == null || !title.equals(oldTitle)) carCounted = 0;
+                            else if (carState == 1) carCounted += now - carCountedAt;
+                            carCountedAt = now;
+                            carState = state;
+                            carDur = dur;
+                            carPos = pos;
+                            carPosAt = now;
+                            if (ch) notifyChanged();
+                        }
+                    });
+                }
+            });
+            main.postDelayed(this, 1000);
+        }
+    };
+
+    private String carSongPart(int i) {
+        return carSong != null && carSong.length > i && carSong[i] != null && carSong[i].trim().length() > 0 ? carSong[i].trim() : null;
+    }
+
     // ---- Built-in radio -----------------------------------------------------------------
 
     private RadioController radio() { return RadioController.get(app); }
@@ -184,7 +286,36 @@ public final class MediaHub {
         notifyChanged();
     }
 
+    /** android.car units: the factory music / video players, kept out of the launcher by default. */
+    public static final String P_HIDE_FACTORY_PLAYER = "car_hide_factory_player";
+    private static final String[] CAR_FACTORY_PLAYERS = {"android.car.app.media", "android.car.app.mp4"};
+
+    /**
+     * The unit's own player whose session the launcher leaves alone (android.car build, switch in
+     * Setup → Media): otherwise its title / picture could show here and next / previous go to it.
+     */
+    private boolean hiddenPlayer(String pkg) {
+        if (!com.thecarlauncher.unit.Unit.CAR || !Prefs.bool(app, P_HIDE_FACTORY_PLAYER, true)) return false;
+        for (String p : CAR_FACTORY_PLAYERS) if (p.equals(pkg)) return true;
+        return false;
+    }
+
+    /** Re-reads the sessions after the "hide factory player" switch changed. */
+    public void rescanSessions() {
+        for (String pkg : new ArrayList<>(controllers.keySet())) if (hiddenPlayer(pkg)) remove(pkg);
+        if (active != null && hiddenPlayer(active.getPackageName())) active = controllers.get(app.getPackageName());
+        if (hiddenPlayer(notifPkg)) notifPkg = null;
+        if (externalConnected) {
+            try {
+                sync(msm.getActiveSessions(listenerComponent));
+            } catch (SecurityException ignored) {
+            }
+        }
+        notifyChanged();
+    }
+
     private void add(final String pkg, final MediaController mc) {
+        if (hiddenPlayer(pkg)) return;
         if (controllers.containsKey(pkg)) remove(pkg);
         if (!pkg.equals(app.getPackageName()) && !pkg.equals(BluetoothSource.SYSTEM_PKG) && bt.looksLikeBluetooth(pkg)) {
             Prefs.put(app, Prefs.BT_SESSION_PKG, pkg);
@@ -331,7 +462,7 @@ public final class MediaHub {
     private Bitmap notifArt;
 
     public void onPlayingNotification(String pkg, String title, String text, Bitmap art) {
-        if (pkg == null || pkg.equals(app.getPackageName())) return;
+        if (pkg == null || pkg.equals(app.getPackageName()) || hiddenPlayer(pkg)) return;
         notifPkg = pkg;
         notifTitle = title;
         notifText = text;
@@ -353,10 +484,12 @@ public final class MediaHub {
     /** Switches source like the factory unit: the old source pauses, the new one plays. */
     public void select(String key) {
         if (RADIO.equals(key)) {
-            radio().start();
+            // QF: the launcher's own tuner. Other unit builds: the factory radio app plays it.
+            if (!radio().start() && !com.thecarlauncher.unit.Unit.QF) openFactoryRadio();
             return;
         }
         if (isRadio()) radio().stop();
+        if (btSelected && !BLUETOOTH.equals(key)) leaveCarBluetooth();
         // Leaving Bluetooth: give the MCU audio switch back to Android media.
         if (btSelected && !BLUETOOTH.equals(key) && btRouted) {
             radio().routeChannel(4);
@@ -377,6 +510,25 @@ public final class MediaHub {
         notifyChanged();
     }
 
+    /** Factory radio app (units whose tuner the launcher cannot drive). */
+    private void openFactoryRadio() {
+        MusicService own = MusicService.get();
+        if (own != null && own.isPlaying()) own.pause();
+        String pkg = com.thecarlauncher.LauncherActivity.radioPackage(app);
+        if (pkg != null) AppRepository.launchPackage(app, pkg);
+    }
+
+    /** hcn units: the phone plays through Android's own A2DP-sink music service. */
+    private boolean systemBtMusic() {
+        return "hcn".equals(com.thecarlauncher.unit.Unit.ID) && bt.systemServiceFound();
+    }
+
+    /** Whether BT audio opens the factory BT app briefly, unless set in Setup. */
+    public boolean btOpenAppDefault() {
+        // TW: the factory app keeps running in the background and its session is enough (as this fork always did).
+        return !com.thecarlauncher.unit.Unit.QF && !"tw".equals(com.thecarlauncher.unit.Unit.ID) && !systemBtMusic();
+    }
+
     private void selectBluetooth() {
         MusicService own = MusicService.get();
         if (own != null && own.isPlaying()) own.pause();
@@ -387,9 +539,25 @@ public final class MediaHub {
         btActivated = true;
         active = btController();
         Prefs.put(app, Prefs.LAST_SOURCE, BLUETOOTH);
+        if (carBt()) {
+            selectCarBluetooth();
+            notifyChanged();
+            return;
+        }
         // Like the factory multimedia: start the unit's Bluetooth audio app, let it run in the
         // background, start playback, and show what it is playing.
-        if (!Prefs.bool(app, Prefs.BT_OPEN_APP, false)) {
+        // Other units (no QF Bluetooth app / Goodocom module): their factory BT music app routes
+        // the sound to the speakers, so it is opened briefly, then the launcher comes back.
+        boolean openApp = Prefs.bool(app, Prefs.BT_OPEN_APP, btOpenAppDefault());
+        if (!openApp && systemBtMusic()) {
+            // Android's own Bluetooth music service plays the phone (hcn units): no factory app.
+            playWhenConnected = true;
+            main.postDelayed(playBluetooth, 300);
+            main.postDelayed(playBluetoothRetry, 2500);
+            notifyChanged();
+            return;
+        }
+        if (!openApp) {
             // Never show the BT app: make sure it runs in the background, then send it "play"
             // through its control broadcast. Its play also takes the audio focus, which switches
             // the unit's sound to Bluetooth. The song itself is read from the BT module.
@@ -405,8 +573,8 @@ public final class MediaHub {
             if (!com.thecarlauncher.util.BringBack.canOverlay(app) && !Prefs.bool(app, "overlay_asked", false)) {
                 // Without this permission Android keeps the BT app on top: ask once.
                 Prefs.put(app, "overlay_asked", true);
-                Ui.toast(app, com.thecarlauncher.mib.Mib.t(app, "Uključi \"Prikaz preko drugih aplikacija\" za Car Launcher, pa ponovo izaberi BT audio.",
-                        "Turn on \"Display over other apps\" for Car Launcher, then choose BT audio again."));
+                Ui.toast(app, com.thecarlauncher.mib.Mib.t(app, "Uključi \"Prikaz preko drugih aplikacija\" za MibDroid, pa ponovo izaberi BT audio.",
+                        "Turn on \"Display over other apps\" for MibDroid, then choose BT audio again."));
                 com.thecarlauncher.util.BringBack.requestOverlay(app);
             } else {
                 wakeBluetoothApp();
@@ -448,6 +616,7 @@ public final class MediaHub {
             main.removeCallbacks(playBluetoothRetry);
             playWhenConnected = false;
             pauseBluetooth();
+            leaveCarBluetooth();
             if (btRouted) {
                 radio().routeChannel(4);
                 btRouted = false;
@@ -461,6 +630,16 @@ public final class MediaHub {
     }
 
     private void pauseBluetooth() {
+        if (carBt()) {
+            if (carState == 1) carSend(new Runnable() {
+                @Override
+                public void run() {
+                    car().btPlayPause();
+                }
+            });
+            btPlaying = false;
+            return;
+        }
         if (bt.qfCommand(BluetoothSource.QF_PAUSE)) {
             btPlaying = false;
             return;
@@ -616,6 +795,7 @@ public final class MediaHub {
 
     public boolean isPlaying() {
         if (isRadio()) return true;
+        if (carBt()) return carState == 1;
         if (btSelected && goc().connected() && goc().playing() >= 0) return goc().playing() == 1;
         // Song info is arriving from the BT module but no play state: it is playing.
         if (gocSong() && goc().playing() < 0) return true;
@@ -643,6 +823,7 @@ public final class MediaHub {
 
     public boolean hasTrackInfo() {
         if (isRadio()) return true;
+        if (carBt()) return carSongPart(0) != null;
         if (gocSong()) return true;
         // The BT module is the truth when we read it: no song there means the phone is gone
         // or stopped, so old details from other sources are not shown.
@@ -658,6 +839,7 @@ public final class MediaHub {
 
     public String title() {
         if (isRadio()) return radio().label();
+        if (carBt() && carSongPart(0) != null) return carSongPart(0);
         if (gocSong()) return goc().title();
         MediaMetadata m = meta();
         String t = null;
@@ -672,6 +854,7 @@ public final class MediaHub {
     }
 
     public String artist() {
+        if (carBt() && carSongPart(1) != null) return carSongPart(1);
         if (gocSong() && goc().artist() != null && goc().artist().length() > 0) return goc().artist();
         if (isRadio()) return radio().rt().length() > 0 ? radio().rt() : "FM " + RadioController.format(radio().freq()) + " MHz";
         MediaMetadata m = meta();
@@ -710,6 +893,10 @@ public final class MediaHub {
 
     public Bitmap art() {
         if (isRadio()) return null;
+        if (carBt() && carSongPart(0) != null) {
+            if (notifUsable() && notifArt != null) return notifArt;
+            return onlineCover(carSongPart(1), carSongPart(0));
+        }
         // Song from the Bluetooth daemon: only a cover that belongs to that same song.
         if (gocSong()) {
             MediaMetadata gm = meta();
@@ -785,6 +972,7 @@ public final class MediaHub {
 
     public long duration() {
         if (isRadio()) return 0;
+        if (carBt()) return carDur;
         if (gocSong()) return Math.max(0, goc().lengthMs());
         MediaMetadata m = meta();
         return m == null ? 0 : Math.max(0, m.getLong(MediaMetadata.METADATA_KEY_DURATION));
@@ -792,6 +980,12 @@ public final class MediaHub {
 
     /** Current position, extrapolated from the last state update while playing. */
     public long position() {
+        if (carBt()) {
+            long now = SystemClock.elapsedRealtime();
+            long p = carPos >= 0 ? carPos + (carState == 1 ? now - carPosAt : 0)
+                    : carSongPart(0) == null ? 0 : carCounted + (carState == 1 ? now - carCountedAt : 0);
+            return carDur > 0 ? Math.min(p, carDur) : Math.max(0, p);
+        }
         if (gocSong()) return Math.max(0, goc().positionMs());
         if (active == null) return 0;
         PlaybackState s = active.getPlaybackState();
@@ -899,6 +1093,15 @@ public final class MediaHub {
             radio().stop();
             return;
         }
+        if (carBt()) {
+            carSend(new Runnable() {
+                @Override
+                public void run() {
+                    car().btPlayPause();
+                }
+            });
+            return;
+        }
         if (btSelected && twBt(TW_PLAY_PAUSE)) return; // the media session reports the new state
         if (btSelected && (bt.qfCommand(BluetoothSource.QF_PLAY_PAUSE) || goc().send("MA"))) {
             goc().send("VI");
@@ -926,6 +1129,13 @@ public final class MediaHub {
         log(ctl("next"));
         if (isRadio()) {
             radio().seekUp();
+        } else if (carBt()) {
+            carSend(new Runnable() {
+                @Override
+                public void run() {
+                    car().btNext();
+                }
+            });
         } else if (btSelected && twBt(TW_NEXT)) {
             // sent to the unit's Bluetooth app
         } else if (btSelected && (bt.qfCommand(BluetoothSource.QF_NEXT) || goc().send("MD"))) {
@@ -946,6 +1156,13 @@ public final class MediaHub {
         log(ctl("previous"));
         if (isRadio()) {
             radio().seekDown();
+        } else if (carBt()) {
+            carSend(new Runnable() {
+                @Override
+                public void run() {
+                    car().btPrevious();
+                }
+            });
         } else if (btSelected && twBt(TW_PREVIOUS)) {
             // sent to the unit's Bluetooth app
         } else if (btSelected && (bt.qfCommand(BluetoothSource.QF_PREVIOUS) || goc().send("ME"))) {

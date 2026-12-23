@@ -20,6 +20,7 @@ import com.thecarlauncher.media.ArtLoader;
 import com.thecarlauncher.media.MediaHub;
 import com.thecarlauncher.media.MusicLibrary;
 import com.thecarlauncher.media.MusicService;
+import com.thecarlauncher.util.Prefs;
 import com.thecarlauncher.media.Track;
 import com.thecarlauncher.mib.Mib;
 import com.thecarlauncher.mib.CoverGlow;
@@ -34,10 +35,23 @@ import java.util.List;
 
 /** MIB "Mediji": now playing with cover box, Izvor source popup, Izbor library browser. */
 public class MediaScreen extends Screen implements MediaHub.Listener {
+    /**
+     * The media page is drawn a bit larger than the rest of the launcher, like the factory MIB
+     * media page; the status bar and soft keys keep the common size.
+     */
+    static final float ZOOM = 1.15f;
+
+    private int zpx(float v) { return Mib.px(act, v * ZOOM); }
+
+    private android.widget.TextView ztext(String s, float size, android.graphics.Typeface tf, int color) {
+        return Mib.text(act, s, size * ZOOM, tf, color);
+    }
+
     private final Handler main = new Handler(Looper.getMainLooper());
     private View root, nowPlaying, info, browser;
     private TextView title, artist, album, message, pos, remain, path, empty;
     private View artistRow, albumRow, progressRow;
+    private FrameLayout repeatKey, shuffleKey;
     private MibArtBox art;
     private CoverGlow glow;
     private MibProgress progress;
@@ -83,7 +97,7 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
         nowPlaying = np;
         content.addView(np, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
-        int box = Mib.px(act, 264), boxRight = Mib.px(act, 74), progH = Mib.px(act, 84);
+        int box = zpx(264), boxRight = zpx(74), progH = zpx(84);
 
         FrameLayout upper = new FrameLayout(act);
         upper.setClipChildren(false);
@@ -95,7 +109,7 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
 
         // Soft glow under the cover while a song plays (sits behind the cover).
         glow = new CoverGlow(act);
-        int glowW = (int) (box * 1.25f), glowH = (int) (box * 0.34f);
+        int glowW = (int) (box * 1.35f), glowH = (int) (box * 0.40f);
         FrameLayout.LayoutParams gl = new FrameLayout.LayoutParams(glowW, glowH, Gravity.CENTER_VERTICAL | Gravity.RIGHT);
         gl.rightMargin = boxRight - (glowW - box) / 2;
         glow.setTranslationY(box / 2f - glowH * 0.12f);
@@ -109,32 +123,35 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
         FrameLayout left = new FrameLayout(act);
         FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT);
-        ll.rightMargin = box + boxRight + Mib.px(act, 30);
+        ll.rightMargin = box + boxRight + zpx(40);
         upper.addView(left, ll);
 
         LinearLayout col = new LinearLayout(act);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_VERTICAL);
-        col.setPadding(Mib.px(act, 60), 0, 0, 0);
+        col.setPadding(zpx(140), 0, 0, 0);
         info = col;
         left.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, box, Gravity.CENTER_VERTICAL));
-        View titleRow = metaRow(R.drawable.ui_ic_note, 36, Mib.semibold(act));
-        title = (TextView) ((ViewGroup) titleRow).getChildAt(1);
-        titleRow.setPadding(0, 0, 0, 0);
-        col.addView(titleRow);
-        artistRow = metaRow(R.drawable.ui_ic_person, 29, Mib.regular(act));
+        // Factory order: artist, album, then the title (up to two lines), all the same size.
+        artistRow = metaRow(R.drawable.ui_ic_person, 30, Mib.semibold(act));
         artist = (TextView) ((ViewGroup) artistRow).getChildAt(1);
+        artistRow.setPadding(0, 0, 0, 0);
         col.addView(artistRow);
-        albumRow = metaRow(R.drawable.ui_ic_cd, 29, Mib.regular(act));
+        albumRow = metaRow(R.drawable.ui_ic_cd, 30, Mib.semibold(act));
         album = (TextView) ((ViewGroup) albumRow).getChildAt(1);
         col.addView(albumRow);
+        View titleRow = metaRow(R.drawable.ui_ic_note, 30, Mib.semibold(act));
+        title = (TextView) ((ViewGroup) titleRow).getChildAt(1);
+        title.setSingleLine(false);
+        title.setMaxLines(2);
+        col.addView(titleRow);
 
         LinearLayout pr = new LinearLayout(act);
         pr.setGravity(Gravity.CENTER_VERTICAL);
-        pr.setPadding(Mib.px(act, 60), 0, boxRight, 0);
+        pr.setPadding(zpx(60), 0, boxRight, 0);
         progressRow = pr;
-        pos = Mib.text(act, "0:00", 24, Mib.regular(act), Mib.WHITE);
-        remain = Mib.text(act, "0:00", 24, Mib.regular(act), Mib.WHITE);
+        pos = ztext("0:00", 24, Mib.regular(act), Mib.WHITE);
+        remain = ztext("0:00", 24, Mib.regular(act), Mib.WHITE);
         progress = new MibProgress(act);
         progress.setSeekListener(new MibProgress.SeekListener() {
             @Override
@@ -143,41 +160,108 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
                 if (hub.canSeek()) hub.seekTo((long) (hub.duration() * f));
             }
         });
-        pr.addView(pos, new LinearLayout.LayoutParams(Mib.px(act, 76), ViewGroup.LayoutParams.WRAP_CONTENT));
-        pr.addView(progress, new LinearLayout.LayoutParams(0, Mib.px(act, 30), 1f));
+        pr.addView(pos, new LinearLayout.LayoutParams(zpx(76), ViewGroup.LayoutParams.WRAP_CONTENT));
+        pr.addView(progress, new LinearLayout.LayoutParams(0, zpx(30), 1f));
         remain.setGravity(Gravity.RIGHT);
-        pr.addView(remain, new LinearLayout.LayoutParams(Mib.px(act, 88), ViewGroup.LayoutParams.WRAP_CONTENT));
+        pr.addView(remain, new LinearLayout.LayoutParams(zpx(88), ViewGroup.LayoutParams.WRAP_CONTENT));
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 progH, Gravity.BOTTOM);
         np.addView(pr, pl);
 
+        // Repeat and shuffle: framed factory keys bottom-left above the progress line. They work
+        // the launcher's own player (USB / SD); for Bluetooth and other apps they are greyed out.
+        LinearLayout modes = new LinearLayout(act);
+        repeatKey = modeKey(R.drawable.ui_key_repeat, new Runnable() {
+            public void run() {
+                MusicService m = MusicService.get();
+                if (m != null) m.cycleRepeat();
+                else Prefs.put(act, Prefs.REPEAT, (Prefs.integer(act, Prefs.REPEAT, MusicService.REPEAT_ALL) + 1) % 3);
+            }
+        });
+        modes.addView(repeatKey, new LinearLayout.LayoutParams(Mib.px(act, 66), Mib.px(act, 44)));
+        shuffleKey = modeKey(R.drawable.ui_key_shuffle, new Runnable() {
+            public void run() {
+                MusicService m = MusicService.get();
+                if (m != null) m.setShuffle(!m.isShuffle());
+                else Prefs.put(act, Prefs.SHUFFLE, !Prefs.bool(act, Prefs.SHUFFLE, false));
+            }
+        });
+        LinearLayout.LayoutParams skl = new LinearLayout.LayoutParams(Mib.px(act, 66), Mib.px(act, 44));
+        skl.leftMargin = Mib.px(act, 12);
+        modes.addView(shuffleKey, skl);
+        FrameLayout.LayoutParams modesL = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT);
+        // Factory: small keys at the left edge, sitting right above the progress line.
+        modesL.leftMargin = Mib.px(act, 26);
+        modesL.bottomMargin = -Mib.px(act, 16);
+        upper.addView(modes, modesL);
+        updateModes();
+
+        // Music video: its picture where the cover is; tap for the whole screen.
+        videoBox = box;
+        videoRight = boxRight;
+        videoBottom = progH;
+        // TextureView cannot have a background: a black frame holds it (bars around the picture).
+        videoFrame = new FrameLayout(act);
+        videoFrame.setBackgroundColor(0xFF000000);
+        videoFrame.setVisibility(View.GONE);
+        video = new android.view.TextureView(act);
+        videoFrame.addView(video, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        video.setSurfaceTextureListener(new android.view.TextureView.SurfaceTextureListener() {
+            @Override
+            public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture st, int w, int h) {
+                videoSurface = new android.view.Surface(st);
+                surfaceFor = null;
+                attachVideo();
+            }
+
+            @Override
+            public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture st, int w, int h) { fitVideo(); }
+
+            @Override
+            public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture st) {
+                MusicService s = MusicService.get();
+                if (s != null) s.setVideoSurface(null);
+                if (videoSurface != null) videoSurface.release();
+                videoSurface = null;
+                surfaceFor = null;
+                return true;
+            }
+
+            @Override
+            public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture st) {}
+        });
+        video.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { setVideoFull(!videoFull); }
+        });
+        content.addView(videoFrame, videoParams(false));
+
         // "Uređaj nije povezan."-style centred message when there is nothing to show.
-        message = Mib.text(act, "", 38, Mib.regular(act), Mib.WHITE);
+        message = ztext("", 38, Mib.regular(act), Mib.WHITE);
         message.setGravity(Gravity.CENTER);
         message.setSingleLine(false);
-        message.setLineSpacing(Mib.px(act, 6), 1f);
+        message.setLineSpacing(zpx(6), 1f);
         FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT);
-        ml.leftMargin = Mib.px(act, 30);
+        ml.leftMargin = zpx(30);
         left.addView(message, ml);
 
         // ---- Browser ----
         LinearLayout br = new LinearLayout(act);
         br.setOrientation(LinearLayout.VERTICAL);
         br.setVisibility(View.GONE);
-        br.setPadding(Mib.px(act, 40), Mib.px(act, 10), Mib.px(act, 40), 0);
+        br.setPadding(zpx(40), zpx(10), zpx(40), 0);
         browser = br;
-        path = Mib.text(act, "", 26, Mib.semibold(act), Mib.WHITE);
-        path.setPadding(Mib.px(act, 6), 0, 0, Mib.px(act, 8));
+        path = ztext("", 26, Mib.semibold(act), Mib.WHITE);
+        path.setPadding(zpx(6), 0, 0, zpx(8));
         br.addView(path);
         View rule = new View(act);
         rule.setBackgroundColor(Mib.BLUE);
-        br.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(2, Mib.px(act, 2))));
+        br.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(2, zpx(2))));
         FrameLayout lf = new FrameLayout(act);
         list = new ListView(act);
-        list.setDivider(new android.graphics.drawable.ColorDrawable(0xFF55565F));
-        list.setDividerHeight(Math.max(1, Mib.px(act, 1)));
-        list.setSelector(Mib.keyPressed());
+        Mib.lightList(list);
         list.setFastScrollEnabled(true);
         list.setAdapter(adapter);
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
@@ -187,7 +271,7 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
             }
         });
         lf.addView(list);
-        empty = Mib.text(act, "", 32, Mib.regular(act), Mib.WHITE);
+        empty = ztext("", 32, Mib.regular(act), Mib.WHITE);
         empty.setSingleLine(false);
         empty.setGravity(Gravity.CENTER);
         lf.addView(empty, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -230,7 +314,8 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
                 MediaHub.get(act).next();
             }
         });
-        bar.gap(1);
+        addBackKey(bar);
+        bar.gap(0);
         bar.add("Setup", R.drawable.ui_key_setup, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -271,16 +356,53 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
         return r;
     }
 
+    private FrameLayout modeKey(int icon, final Runnable r) {
+        FrameLayout k = new FrameLayout(act);
+        k.setBackground(Mib.box(act));
+        ImageView iv = new ImageView(act);
+        iv.setImageResource(icon);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        k.addView(iv, new FrameLayout.LayoutParams(Mib.px(act, 64), Mib.px(act, 44), Gravity.CENTER));
+        k.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                r.run();
+                updateModes();
+            }
+        });
+        return k;
+    }
+
+    /** Repeat (off / all / one) and shuffle as the keys show them; greyed out unless USB / SD plays. */
+    private void updateModes() {
+        if (repeatKey == null) return;
+        MediaHub hub = MediaHub.get(act);
+        boolean own = hub.isOwn() && !hub.isBluetooth() && !hub.isRadio();
+        MusicService m = MusicService.get();
+        int repeat = m != null ? m.repeatMode() : Prefs.integer(act, Prefs.REPEAT, MusicService.REPEAT_ALL);
+        boolean shuffle = m != null ? m.isShuffle() : Prefs.bool(act, Prefs.SHUFFLE, false);
+        ((ImageView) repeatKey.getChildAt(0)).setImageResource(
+                repeat == MusicService.REPEAT_ONE ? R.drawable.ui_key_repeat_one : R.drawable.ui_key_repeat);
+        repeatKey.setSelected(own && repeat != MusicService.REPEAT_OFF);
+        shuffleKey.setSelected(own && shuffle);
+        for (View k : new View[]{repeatKey, shuffleKey}) {
+            k.setEnabled(own);
+            k.setAlpha(own ? 1f : 0.35f);
+        }
+    }
+
     private View metaRow(int icon, float size, android.graphics.Typeface tf) {
         LinearLayout row = new LinearLayout(act);
         row.setGravity(Gravity.CENTER_VERTICAL);
         ImageView iv = Mib.icon(act, icon, Mib.WHITE);
-        row.addView(iv, new LinearLayout.LayoutParams(Mib.px(act, 36), Mib.px(act, 36)));
-        TextView t = Mib.text(act, "", size, tf, Mib.WHITE);
+        // Factory: no icons, the lines right-aligned against the cover.
+        iv.setVisibility(View.GONE);
+        row.addView(iv, new LinearLayout.LayoutParams(zpx(36), zpx(36)));
+        TextView t = ztext("", size, tf, Mib.WHITE);
+        t.setGravity(Gravity.RIGHT);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tl.leftMargin = Mib.px(act, 18);
         row.addView(t, tl);
-        row.setPadding(0, Mib.px(act, 22), 0, 0);
+        row.setPadding(0, zpx(14), 0, 0);
         return row;
     }
 
@@ -299,8 +421,71 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
         main.removeCallbacks(ticker);
     }
 
+    // ---- Music video ---------------------------------------------------------------------------
+
+    private android.view.TextureView video;
+    private FrameLayout videoFrame;
+    private android.view.Surface videoSurface;
+    private MusicService surfaceFor;
+    private boolean videoFull;
+    private int videoBox, videoRight, videoBottom;
+
+    private FrameLayout.LayoutParams videoParams(boolean full) {
+        if (full) return new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(videoBox, videoBox, Gravity.CENTER_VERTICAL | Gravity.RIGHT);
+        l.rightMargin = videoRight;
+        l.bottomMargin = videoBottom;
+        return l;
+    }
+
+    private void setVideoFull(boolean full) {
+        videoFull = full;
+        videoFrame.setLayoutParams(videoParams(full));
+        video.post(new Runnable() {
+            public void run() { fitVideo(); }
+        });
+    }
+
+    /** Hands the picture surface to the player (once per player instance). */
+    private void attachVideo() {
+        MusicService s = MusicService.get();
+        if (s == null || videoSurface == null || s == surfaceFor) return;
+        s.setVideoSurface(videoSurface);
+        surfaceFor = s;
+    }
+
+    /** Keeps the video's own shape inside the box (black bars), whatever the box is. */
+    private void fitVideo() {
+        MusicService s = MusicService.get();
+        int vw = s == null ? 0 : s.videoWidth(), vh = s == null ? 0 : s.videoHeight();
+        float w = video.getWidth(), h = video.getHeight();
+        if (vw <= 0 || vh <= 0 || w <= 0 || h <= 0) return;
+        float k = Math.min(w / vw, h / vh);
+        android.graphics.Matrix m = new android.graphics.Matrix();
+        m.setScale(vw * k / w, vh * k / h, w / 2f, h / 2f);
+        video.setTransform(m);
+    }
+
+    /** Shows the picture while the own player plays a music video. */
+    private void updateVideo(MediaHub hub) {
+        MusicService s = MusicService.get();
+        Track t = s == null ? null : s.current();
+        boolean on = hub.isOwn() && t != null && t.video && nowPlaying.getVisibility() == View.VISIBLE;
+        videoFrame.setVisibility(on ? View.VISIBLE : View.GONE);
+        art.setVisibility(on ? View.INVISIBLE : View.VISIBLE);
+        if (!on && videoFull) setVideoFull(false);
+        if (on) {
+            attachVideo();
+            fitVideo();
+        }
+    }
+
     @Override
     public boolean onBack() {
+        if (videoFull) {
+            setVideoFull(false);
+            return true;
+        }
         if (browser.getVisibility() != View.VISIBLE) return false;
         if (openGroup != null) {
             openGroup = null;
@@ -344,6 +529,8 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
         glow.setOn(playing && hub.hasTrackInfo());
         art.setCover(fm ? R.drawable.ui_cover_radio : btIdle ? R.drawable.ui_cover_bt : usbIdle ? R.drawable.ui_cover_usb : R.drawable.ui_cover_music);
         art.setBitmap(hub.art());
+        updateVideo(hub);
+        updateModes();
 
         String t = hub.hasTrackInfo() ? hub.title() : null;
         if (t == null) {
@@ -404,7 +591,7 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
             @Override
             public void run() {
                 // No phone connected: pick one first (the list of remembered phones).
-                if (com.thecarlauncher.util.FactoryBt.qfUnit(act)
+                if ((com.thecarlauncher.util.FactoryBt.qfUnit(act) || com.thecarlauncher.media.BtDevices.get(act).nforce())
                         && com.thecarlauncher.media.BtDevices.get(act).knowsState()
                         && !com.thecarlauncher.media.BtDevices.get(act).isConnected()) {
                     act.show(LauncherActivity.BTDEVICES, true);
@@ -440,8 +627,8 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
             p.add(s("Poveži aplikacije", "Connect apps"), R.drawable.ui_ic_plus, false, new Runnable() {
                 @Override
                 public void run() {
-                    Ui.toast(act, s("Uključite \"Car Launcher\" da bi se Spotify i druge aplikacije pojavile ovde",
-                            "Enable \"Car Launcher\" so Spotify & other players show up here"));
+                    Ui.toast(act, s("Uključite \"MibDroid\" da bi se Spotify i druge aplikacije pojavile ovde",
+                            "Enable \"MibDroid\" so Spotify & other players show up here"));
                     Ui.start(act, new android.content.Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
                 }
             });
@@ -454,6 +641,7 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
     private void openBrowser() {
         if (!MusicLibrary.hasPermission(act)) act.requestMissingPermissions(true);
         nowPlaying.setVisibility(View.GONE);
+        updateVideo(MediaHub.get(act));
         bar.setVisibility(View.GONE);
         browser.setVisibility(View.VISIBLE);
         browseBar.setVisibility(View.VISIBLE);
@@ -464,6 +652,7 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
         browser.setVisibility(View.GONE);
         browseBar.setVisibility(View.GONE);
         nowPlaying.setVisibility(View.VISIBLE);
+        updateVideo(MediaHub.get(act));
         bar.setVisibility(View.VISIBLE);
     }
 
@@ -567,22 +756,22 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
             if (v == null) {
                 LinearLayout row = new LinearLayout(act);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setMinimumHeight(Mib.px(act, 82));
-                row.setPadding(Mib.px(act, 8), 0, Mib.px(act, 14), 0);
+                Mib.lightRow(row);
+                row.setMinimumHeight(zpx(82));
                 h = new Holder();
                 h.icon = new ImageView(act);
                 h.icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                row.addView(h.icon, new LinearLayout.LayoutParams(Mib.px(act, 58), Mib.px(act, 58)));
+                row.addView(h.icon, new LinearLayout.LayoutParams(zpx(58), zpx(58)));
                 LinearLayout texts = new LinearLayout(act);
                 texts.setOrientation(LinearLayout.VERTICAL);
-                h.title = Mib.text(act, "", 28, Mib.semibold(act), Mib.WHITE);
-                h.sub = Mib.text(act, "", 21, Mib.regular(act), Mib.GREY);
+                h.title = ztext("", 28, Mib.semibold(act), Mib.BAR_TEXT);
+                h.sub = ztext("", 21, Mib.regular(act), Mib.BAR_VALUE);
                 texts.addView(h.title);
                 texts.addView(h.sub);
                 LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                tl.leftMargin = Mib.px(act, 18);
+                tl.leftMargin = zpx(18);
                 row.addView(texts, tl);
-                h.meta = Mib.text(act, "", 23, Mib.regular(act), Mib.GREY);
+                h.meta = ztext("", 23, Mib.regular(act), Mib.BAR_VALUE);
                 row.addView(h.meta);
                 row.setTag(h);
                 v = row;
@@ -594,14 +783,14 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
             if (o instanceof Track) {
                 Track t = (Track) o;
                 h.title.setText(t.title);
-                h.title.setTextColor(cur != null && cur.id == t.id ? Mib.BLUE : Mib.WHITE);
+                h.title.setTextColor(cur != null && cur.id == t.id ? Mib.BLUE : Mib.BAR_TEXT);
                 h.sub.setText(t.artist + "  ·  " + t.album);
                 h.meta.setText(Ui.time(t.duration));
                 ArtLoader.into(act, h.icon, t.albumId, R.drawable.ui_ic_note);
             } else {
                 MusicLibrary.Group g = (MusicLibrary.Group) o;
                 h.title.setText(g.title);
-                h.title.setTextColor(Mib.WHITE);
+                h.title.setTextColor(Mib.BAR_TEXT);
                 h.sub.setText(g.subtitle);
                 h.meta.setText(String.valueOf(g.count));
                 int fb = tab == 2 ? R.drawable.ui_ic_person : tab == 3 ? R.drawable.ui_ic_folder : R.drawable.ui_ic_cd;
@@ -611,9 +800,9 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
                     h.icon.setTag(null);
                     h.icon.setImageResource(fb);
                     h.icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                    int pad = Mib.px(act, 8);
+                    int pad = zpx(8);
                     h.icon.setPadding(pad, pad, pad, pad);
-                    h.icon.setImageTintList(android.content.res.ColorStateList.valueOf(Mib.GREY));
+                    h.icon.setImageTintList(android.content.res.ColorStateList.valueOf(Mib.BAR_VALUE));
                 }
             }
             return v;

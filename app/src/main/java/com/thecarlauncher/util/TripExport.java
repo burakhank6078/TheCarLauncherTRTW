@@ -61,7 +61,7 @@ public final class TripExport {
 
     /** Writes the file to the first place that accepts one (USB, SD card, Downloads); the path, or null. */
     public static String export(Context c) {
-        boolean tr = "tr".equals(Prefs.str(c, Prefs.LANGUAGE, "sr"));
+        boolean tr = com.thecarlauncher.mib.Mib.isTr(c);
         String text = "﻿" + csv(TripLog.get(c).trips(), tr ? ';' : ',', tr ? ',' : '.', tr);
         for (File dir : AppLog.exportDirs(c)) {
             try {

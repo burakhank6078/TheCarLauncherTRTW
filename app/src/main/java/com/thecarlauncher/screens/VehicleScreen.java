@@ -148,7 +148,8 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
                 onAction();
             }
         });
-        bar.gap(3);
+        addBackKey(bar);
+        bar.gap(2);
         bar.add("Setup", R.drawable.ui_key_setup, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -306,9 +307,9 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
         col.setPadding(Mib.px(act, 44), Mib.px(act, 6), 0, 0);
         List<CarData.Notice> notices = CarData.get(act).notices();
         if (notices.isEmpty()) {
-            col.addView(statusLine(new Mark(Mark.OK), s("Ne postoje unosi.", "No entries.")));
+            col.addView(statusLine(R.drawable.ui_lamp_ok, s("Ne postoje unosi.", "No entries.")));
         } else {
-            for (CarData.Notice n : notices) col.addView(statusLine(new Mark(n.urgent ? Mark.ALERT : Mark.WARN), n.text));
+            for (CarData.Notice n : notices) col.addView(statusLine(lamp(n), n.text));
         }
         // What the car says right now; filled and kept up to date by refreshLive().
         liveBox = new LinearLayout(act);
@@ -663,13 +664,25 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
         for (Object[] l : lines) liveBox.addView(liveLine((Integer) l[0], (String) l[1]));
     }
 
-    private View statusLine(Drawable mark, String text) {
+    /** The factory warning light for a notice (yellow when due soon, red when due now). */
+    public static int lamp(CarData.Notice n) {
+        switch (n.kind) {
+            case CarData.Notice.OIL: return n.urgent ? R.drawable.ui_lamp_oil_alert : R.drawable.ui_lamp_oil;
+            case CarData.Notice.SERVICE: return n.urgent ? R.drawable.ui_lamp_alert : R.drawable.ui_lamp_service;
+            case CarData.Notice.REGISTRATION: return n.urgent ? R.drawable.ui_lamp_alert : R.drawable.ui_lamp_registration;
+            case CarData.Notice.TYRES: return R.drawable.ui_lamp_tyres;
+            case CarData.Notice.FUEL: return R.drawable.ui_lamp_fuel;
+            default: return n.urgent ? R.drawable.ui_lamp_alert : R.drawable.ui_lamp_warn;
+        }
+    }
+
+    private View statusLine(int lamp, String text) {
         LinearLayout row = new LinearLayout(act);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, Mib.px(act, 6), 0, Mib.px(act, 6));
         ImageView iv = new ImageView(act);
-        iv.setImageDrawable(mark);
-        row.addView(iv, new LinearLayout.LayoutParams(Mib.px(act, 34), Mib.px(act, 34)));
+        iv.setImageResource(lamp);
+        row.addView(iv, new LinearLayout.LayoutParams(Mib.px(act, 46), Mib.px(act, 46)));
         TextView t = Mib.text(act, text, 31, Mib.regular(act), Mib.WHITE);
         t.setSingleLine(false);
         t.setPadding(Mib.px(act, 22), 0, 0, 0);
@@ -778,43 +791,50 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
         body.addView(sv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         View rule = new View(act);
         rule.setBackgroundColor(Mib.BLUE);
-        col.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(2, Mib.px(act, 2))));
+        LinearLayout.LayoutParams rul = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(2, Mib.px(act, 2)));
+        rul.bottomMargin = Mib.px(act, 12);
+        col.addView(rule, rul);
         return col;
     }
 
+    /** A light bar as on the Setup pages (dark text, value on the right). */
     private TextView row(LinearLayout col, int icon, String label, String value, final Runnable click) {
         LinearLayout row = new LinearLayout(act);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Mib.px(act, 10), 0, Mib.px(act, 10), 0);
-        row.setMinimumHeight(Mib.px(act, 70));
+        Mib.lightRow(row);
         if (click != null) {
-            row.setBackground(Mib.keyPressed());
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     click.run();
                 }
             });
+        } else {
+            row.setClickable(false);
         }
-        if (icon != 0) row.addView(Mib.icon(act, icon, Mib.WHITE), new LinearLayout.LayoutParams(Mib.px(act, 34), Mib.px(act, 34)));
-        TextView t = Mib.text(act, label, 28, Mib.regular(act), Mib.WHITE);
+        if (icon != 0) row.addView(Mib.icon(act, icon, Mib.BAR_TEXT), new LinearLayout.LayoutParams(Mib.px(act, 34), Mib.px(act, 34)));
+        TextView t = Mib.text(act, label, 28, Mib.regular(act), Mib.BAR_TEXT);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tl.leftMargin = Mib.px(act, icon != 0 ? 18 : 0);
+        tl.leftMargin = Mib.px(act, icon != 0 ? 18 : 8);
         row.addView(t, tl);
-        TextView v = Mib.text(act, value == null ? "" : value, 26, Mib.regular(act), Mib.GREY);
+        TextView v = Mib.text(act, value == null ? "" : value, 26, Mib.regular(act), Mib.BAR_VALUE);
         row.addView(v);
-        col.addView(row);
-        View div = new View(act);
-        div.setBackgroundColor(0xFF55565F);
-        col.addView(div, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Mib.px(act, 1))));
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        rl.bottomMargin = Mib.px(act, 8);
+        col.addView(row, rl);
         return v;
     }
 
     private void checkRow(LinearLayout col, String label, boolean on, Runnable click) {
         TextView v = row(col, 0, label, null, click);
         LinearLayout row = (LinearLayout) v.getParent();
-        ImageView box = Mib.icon(act, on ? R.drawable.ui_ic_check_on : R.drawable.ui_ic_check_off, Mib.WHITE);
-        row.addView(box, new LinearLayout.LayoutParams(Mib.px(act, 42), Mib.px(act, 42)));
+        ImageView box = Mib.icon(act, on ? R.drawable.ui_ic_check_on : R.drawable.ui_ic_check_off, 0xFF1C1C22);
+        row.addView(box, new LinearLayout.LayoutParams(Mib.px(act, 46), Mib.px(act, 46)));
+    }
+
+    private String months(int m) {
+        return m + (m == 1 ? s(" mesec", " month") : s(" meseci", " months"));
     }
 
     /** Trip history: this and last month added up, then the latest trips. Text only. */
@@ -1080,8 +1100,32 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
                         });
                     }
                 });
+        row(col, R.drawable.ui_ic_eq, s("Zamena ulja na svakih", "Oil change every"),
+                km(cd.serviceEveryKm()), new Runnable() {
+                    public void run() {
+                        Dialogs.number(act, s("Interval zamene ulja (km)", "Oil change interval (km)"), "15000",
+                                String.valueOf(Math.round(cd.serviceEveryKm())), new Dialogs.NumberEntered() {
+                                    public void onNumber(double v) {
+                                        cd.setServiceEveryKm(v);
+                                        setPage(SERVICE);
+                                    }
+                                });
+                    }
+                });
+        row(col, R.drawable.ui_ic_clock, s("Servis na svakih", "Service every"),
+                months(cd.serviceEveryMonths()), new Runnable() {
+                    public void run() {
+                        Dialogs.number(act, s("Interval servisa (meseci)", "Service interval (months)"), "12",
+                                String.valueOf(cd.serviceEveryMonths()), new Dialogs.NumberEntered() {
+                                    public void onNumber(double v) {
+                                        cd.setServiceEveryMonths(v);
+                                        setPage(SERVICE);
+                                    }
+                                });
+                    }
+                });
         row(col, R.drawable.ui_ic_refresh, s("Servis obavljen danas", "Service done today"),
-                s("+15.000 km / +1 god.", "+15,000 km / +1 yr"), new Runnable() {
+                "+" + km(cd.serviceEveryKm()) + " / +" + months(cd.serviceEveryMonths()), new Runnable() {
                     public void run() {
                         cd.oilServiceDone();
                         Ui.toast(act, s("Sledeći servis zakazan", "Next service scheduled"));

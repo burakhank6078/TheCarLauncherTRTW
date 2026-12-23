@@ -44,6 +44,7 @@ public class BtDevicesScreen extends Screen implements BtDevices.Listener {
 
     private BtDevices bt() { return BtDevices.get(act); }
 
+
     @Override
     public String title() { return s("Bluetooth uređaji", "Bluetooth devices"); }
 
@@ -95,8 +96,7 @@ public class BtDevicesScreen extends Screen implements BtDevices.Listener {
         r.addView(head);
 
         View rule = new View(act);
-        rule.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{Mib.shade(Mib.BLUE, 0.8f, 0xFF), Mib.BLUE, Mib.BLUE, Mib.shade(Mib.BLUE, 0.8f, 0x80)}));
+        rule.setBackgroundColor(Mib.BLUE); // factory title rule: a plain line
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 Math.max(2, Mib.px(act, 2.4f)));
         rl.leftMargin = Mib.px(act, 12);
@@ -137,8 +137,13 @@ public class BtDevicesScreen extends Screen implements BtDevices.Listener {
     @Override
     public boolean onBack() {
         if (newDevice) {
-            newDevice = false;
-            render(true);
+            swivel(true, new Runnable() {
+                @Override
+                public void run() {
+                    newDevice = false;
+                    render(false);
+                }
+            });
             return true;
         }
         return false;
@@ -161,9 +166,14 @@ public class BtDevicesScreen extends Screen implements BtDevices.Listener {
     };
 
     private void openNewDevice() {
-        newDevice = true;
-        render(true);
-        if (!bt().isConnected()) bt().search();
+        swivel(false, new Runnable() {
+            @Override
+            public void run() {
+                newDevice = true;
+                render(false);
+            }
+        });
+        if (!bt().isConnected() || bt().searchWhileConnected()) bt().search();
     }
 
     private void render(boolean fade) {
@@ -220,7 +230,7 @@ public class BtDevicesScreen extends Screen implements BtDevices.Listener {
 
     private void buildNew() {
         String name = bt().localName();
-        if (bt().isConnected()) {
+        if (bt().isConnected() && !bt().searchWhileConnected()) {
             note(s("Telefon je povezan. Za novi uređaj prvo ga odspoji.",
                     "A phone is connected. Disconnect it first to add a new device."));
             LinearLayout dis = row(R.drawable.ui_ic_bt, s("Odspoji trenutni telefon", "Disconnect the current phone"), null, false);

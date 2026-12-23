@@ -32,13 +32,16 @@ import com.thecarlauncher.util.HotspotControl;
 import com.thecarlauncher.util.Prefs;
 import com.thecarlauncher.util.WifiControl;
 import com.thecarlauncher.util.Ui;
+import com.thecarlauncher.util.Updater;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /** MIB "Podešavanje sistema": title, blue rule, light bars, nested pages. */
 public class SettingsScreen extends Screen {
-    public static final int PAGE_ROOT = 0, PAGE_NAV = 1, PAGE_MEDIA = 2, PAGE_RADIO = 3, PAGE_VEHICLE = 4;
+    public static final int PAGE_ROOT = 0, PAGE_NAV = 1, PAGE_MEDIA = 2, PAGE_RADIO = 3, PAGE_VEHICLE = 4, PAGE_WIFI = 5, PAGE_BLUETOOTH = 6, PAGE_AMBIENT = 7,
+            PAGE_PICTURE_CAR = 8, PAGE_PICTURE_CABIN = 9,
+            PAGE_BOOT = 10, PAGE_SCREEN = 11;
 
     private interface Page { void build(); }
 
@@ -54,13 +57,14 @@ public class SettingsScreen extends Screen {
 
     private final List<Entry> stack = new ArrayList<>();
     private TextView title;
-    private View back, thumb;
+    private View back, thumb, track;
     private LinearLayout content;
     private ScrollView scroll;
 
     public SettingsScreen(LauncherActivity act) {
         super(act);
     }
+
 
     @Override
     public String title() { return s("Podešavanje sistema", "System settings"); }
@@ -95,8 +99,7 @@ public class SettingsScreen extends Screen {
         r.addView(head);
 
         View rule = new View(act);
-        rule.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{Mib.shade(Mib.BLUE, 0.8f, 0xFF), Mib.BLUE, Mib.BLUE, Mib.shade(Mib.BLUE, 0.8f, 0x80)}));
+        rule.setBackgroundColor(Mib.BLUE); // factory title rule: a plain line
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 Math.max(2, Mib.px(act, 2.4f)));
         rl.leftMargin = Mib.px(act, 12);
@@ -112,10 +115,17 @@ public class SettingsScreen extends Screen {
         content.setPadding(0, Mib.px(act, 12), 0, Mib.px(act, 12));
         scroll.addView(content);
         body.addView(scroll);
+        // Factory scroll bar: a thin grey line with the white rounded thumb on it.
+        track = new View(act);
+        track.setBackground(Mib.skin(act, R.drawable.ui_skin_scroll_track, 0, 4));
+        FrameLayout.LayoutParams kl = new FrameLayout.LayoutParams(Math.max(1, Mib.px(act, 1)),
+                ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT);
         thumb = new View(act);
-        thumb.setBackgroundColor(Mib.BLUE);
-        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(Math.max(2, Mib.px(act, 5)), 0, Gravity.RIGHT);
-        tl.rightMargin = Mib.px(act, 30);
+        thumb.setBackground(Mib.skin(act, R.drawable.ui_skin_scroll, 5, 8));
+        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(Mib.px(act, 11), 0, Gravity.RIGHT);
+        tl.rightMargin = Mib.px(act, 27);
+        kl.rightMargin = Mib.px(act, 32);
+        body.addView(track, kl);
         body.addView(thumb, tl);
         scroll.getViewTreeObserver().addOnScrollChangedListener(new ViewTreeObserver.OnScrollChangedListener() {
             @Override
@@ -135,23 +145,33 @@ public class SettingsScreen extends Screen {
     // ---- Navigation between pages ------------------------------------------------------------
 
     private void push(String t, Page p) {
-        stack.add(new Entry(t, p));
-        render();
+        final Entry e = new Entry(t, p);
+        // Opened straight on a page (a tab's own Setup key): no swivel, the page is there at once
+        // and back returns to that tab.
+        if (stack.isEmpty() || content == null || opening) {
+            stack.add(e);
+            render();
+            return;
+        }
+        swivel(false, new Runnable() {
+            @Override
+            public void run() {
+                stack.add(e);
+                render();
+            }
+        });
     }
 
     private void render() {
         if (content == null || stack.isEmpty()) return;
         Entry e = stack.get(stack.size() - 1);
         title.setText(e.title);
-        back.setVisibility(stack.size() > 1 ? View.VISIBLE : View.GONE);
+        // Always shown: on the first page it goes back to where Setup was opened from (MENU),
+        // so the page can be left without a hardware MENU / back key.
+        back.setVisibility(View.VISIBLE);
         act.updateBackArrow();
         content.removeAllViews();
         e.page.build();
-        // Pages fade in like the rest of the launcher (not when only refreshing values).
-        if (!quietRender) {
-            content.setAlpha(0f);
-            content.animate().alpha(1f).setDuration(180).start();
-        }
         quietRender = false;
         scroll.scrollTo(0, 0);
         scroll.post(new Runnable() {
@@ -181,8 +201,13 @@ public class SettingsScreen extends Screen {
             render();
             return false;
         }
-        stack.remove(stack.size() - 1);
-        render();
+        swivel(true, new Runnable() {
+            @Override
+            public void run() {
+                if (stack.size() > 1) stack.remove(stack.size() - 1);
+                render();
+            }
+        });
         return true;
     }
 
@@ -197,6 +222,19 @@ public class SettingsScreen extends Screen {
 
     /** Jumps straight to a page (used by the Setup soft keys). */
     public void open(int page) {
+        opening = true;
+        try {
+            openPage(page);
+        } finally {
+            opening = false;
+        }
+        jumped = stack.size() == 2;
+    }
+
+    /** True while open() builds the page stack (push adds without the swivel). */
+    private boolean opening;
+
+    private void openPage(int page) {
         while (stack.size() > 1) stack.remove(stack.size() - 1);
         if (stack.isEmpty()) stack.add(new Entry(title(), new Page() {
             public void build() { buildRoot(); }
@@ -213,8 +251,24 @@ public class SettingsScreen extends Screen {
         else if (page == PAGE_VEHICLE) push(s("Vozilo", "Vehicle"), new Page() {
             public void build() { buildVehicle(); }
         });
+        else if (page == PAGE_WIFI) push("Wi-Fi", new Page() {
+            public void build() { buildWifi(); }
+        });
+        else if (page == PAGE_BLUETOOTH) push("Bluetooth audio", new Page() {
+            public void build() { buildBluetooth(); }
+        });
+        else if (page == PAGE_AMBIENT) push(s("Ambijentalno osvetljenje", "Ambient lighting"), new Page() {
+            public void build() { buildAmbient(); }
+        });
+        else if (page == PAGE_BOOT) push(s("Početni ekran pri pokretanju", "Boot screen"), new Page() {
+            public void build() { buildBootScreen(); }
+        });
+        else if (page == PAGE_SCREEN) push(s("Ekran", "Screen"), new Page() {
+            public void build() { buildDisplay(); }
+        });
+        else if (page == PAGE_PICTURE_CAR) pick(com.thecarlauncher.util.CarImages.EXTERIOR);
+        else if (page == PAGE_PICTURE_CABIN) pick(com.thecarlauncher.util.CarImages.INTERIOR);
         else render();
-        jumped = stack.size() == 2;
     }
 
     private void updateThumb() {
@@ -222,9 +276,11 @@ public class SettingsScreen extends Screen {
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) thumb.getLayoutParams();
         if (ch <= h || h == 0) {
             thumb.setVisibility(View.INVISIBLE);
+            track.setVisibility(View.INVISIBLE);
             return;
         }
         thumb.setVisibility(View.VISIBLE);
+        track.setVisibility(View.VISIBLE);
         int th = Math.max(Mib.px(act, 40), h * h / ch);
         int top = (int) ((h - th) * (scroll.getScrollY() / (float) (ch - h)));
         if (lp.height != th) {
@@ -265,7 +321,7 @@ public class SettingsScreen extends Screen {
             }
         });
         sub(ambientBleTitle(), new Page() { public void build() { buildAmbientBle(); } });
-        LinearLayout lang = sub(Mib.isTr(act) ? "Dil/Language" : "Jezik/Language", new Page() { public void build() { buildLanguage(); } });
+        LinearLayout lang = sub(Mib.isTr(act) ? "Dil/Language" : s("Jezik/Language", "Language/Jezik"), new Page() { public void build() { buildLanguage(); } });
         addLeading(lang, flag());
         sub(s("Jedinice", "Units"), new Page() { public void build() { buildUnits(); } });
         sub(s("Vreme i datum", "Time and date"), new Page() { public void build() { buildTime(); } });
@@ -403,6 +459,7 @@ public class SettingsScreen extends Screen {
     }
 
     private void buildConnections() {
+        sub(s("Povezivanje pri pokretanju", "Start-up connections"), new Page() { public void build() { buildStartup(); } });
         sub("Wi-Fi", new Page() { public void build() { buildWifi(); } });
         sub(s("Hotspot", "Hotspot"), new Page() { public void build() { buildHotspot(); } });
         sub("App-Connect", new Page() { public void build() { buildAppConnect(); } });
@@ -412,10 +469,38 @@ public class SettingsScreen extends Screen {
         sub(s("Rezervna kopija podešavanja", "Settings backup"), new Page() { public void build() { buildBackup(); } });
         sub(s("Android sistem", "Android system"), new Page() { public void build() { buildAndroid(); } });
         sub(s("Informacije o sistemu", "System information"), new Page() { public void build() { buildAbout(); } });
+        action(s("Ažuriranje softvera", "Software update"), Updater.isNewer(act, Updater.lastFound())
+                ? s("dostupna ", "available: ") + Updater.lastFound().versionName : null, new Runnable() {
+            public void run() { act.show(LauncherActivity.SOFTWARE, true); }
+        });
+    }
+
+    /**
+     * The skins found (built in, in the app, on the unit or USB as MibDroid/skins/&lt;name&gt;);
+     * choosing one redraws the launcher with its pictures.
+     */
+    private void buildSkins() {
+        String cur = com.thecarlauncher.util.Prefs.str(act, com.thecarlauncher.mib.Skins.P_SKIN, com.thecarlauncher.mib.Skins.BUILT_IN);
+        for (final com.thecarlauncher.mib.Skins.Skin k : com.thecarlauncher.mib.Skins.all(act)) {
+            choice(k.name + "  ·  " + k.where, k.id.equals(cur), new Runnable() {
+                public void run() {
+                    com.thecarlauncher.mib.Skins.choose(act, k.id);
+                    stack.clear();
+                    act.restartUi();
+                }
+            });
+        }
+        note(s("Skin je skup fabričkih MIB slika iz jedne verzije softvera. Dodatni skinovi: fascikla MibDroid/skins/<ime> na uređaju ili USB-u.",
+                "A skin is a set of the factory MIB pictures from one software train. More skins: a folder MibDroid/skins/<name> on the unit or a USB stick."));
     }
 
     private void buildDisplay() {
         final android.app.Activity a = act;
+        action(s("Skin", "Skin"), com.thecarlauncher.mib.Skins.activeName(act), new Runnable() {
+            public void run() {
+                push(s("Skin", "Skin"), new Page() { public void build() { buildSkins(); } });
+            }
+        });
         stepper(s("Osvetljenost", "Brightness"), DisplayControl.brightness(act) + " %", new Runnable() {
             public void run() { DisplayControl.setBrightness(a, DisplayControl.brightness(a) - 10); refreshKeep(); }
         }, new Runnable() {
@@ -452,9 +537,71 @@ public class SettingsScreen extends Screen {
         colorStepper(s("Zasićenost", "Saturation"), 0, 10);
         colorStepper(s("Kontrast", "Contrast"), 1, 5);
         colorStepper(s("Toplina boja", "Warmth"), 2, 1);
+        toggle(s("Ikone aplikacija u MIB stilu", "App icons in the MIB style"), Prefs.MIB_ICONS, true, new Runnable() {
+            public void run() { com.thecarlauncher.apps.AppRepository.get(act).makeTiles(); }
+        });
         toggle(s("Pun ekran (sakrij Android trake)", "Full screen (hide Android bars)"), Prefs.IMMERSIVE, false, true);
         note(s("Profil boja menja sliku launchera (sve njegove ekrane, i mapu). Boje drugih aplikacija mogu se menjati tek kada launcher postane sistemska aplikacija.",
                 "The colour profile changes the launcher's picture (all its screens, the map too). Other apps' colours can only be changed once the launcher is a system app."));
+        sub(s("Početni ekran pri pokretanju", "Boot screen"), new Page() { public void build() { buildBootScreen(); } });
+    }
+
+    /** Optional start picture (off by default). */
+    private void buildBootScreen() {
+        final boolean has = com.thecarlauncher.util.BootScreen.hasPicture(act);
+        final boolean video = com.thecarlauncher.util.BootScreen.isVideo(act);
+        checkRowWithAction(s("Prikaži sliku ili video pri pokretanju", "Show a picture or video at start"),
+                com.thecarlauncher.util.BootScreen.on(act), new Runnable() {
+                    public void run() {
+                        if (!com.thecarlauncher.util.BootScreen.hasPicture(act)) {
+                            Ui.toast(act, s("Prvo izaberi sliku ili video", "Choose a picture or video first"));
+                            return;
+                        }
+                        Prefs.put(act, com.thecarlauncher.util.BootScreen.P_ON, !com.thecarlauncher.util.BootScreen.on(act));
+                        refreshKeep();
+                    }
+                });
+        action(s("Izaberi sliku ili video", "Choose a picture or video"),
+                !has ? s("nije izabrana", "none") : video ? s("video", "video") : s("slika", "picture"), new Runnable() {
+            public void run() {
+                act.pickImage(LauncherActivity.PICK_BOOT_SCREEN, true, new LauncherActivity.ImagePicked() {
+                    public void onPicked(android.net.Uri uri) {
+                        Ui.toast(act, s("Čuvanje…", "Saving…"));
+                        com.thecarlauncher.util.BootScreen.set(act, uri, new com.thecarlauncher.util.BootScreen.Done() {
+                            public void onDone(boolean ok) {
+                                if (!ok) Ui.toast(act, s("Datoteka ne može da se otvori", "The file cannot be opened"));
+                                refreshKeep();
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        if (video) {
+            toggle(s("Pusti zvuk videa", "Play the video's sound"), com.thecarlauncher.util.BootScreen.P_SOUND, false, (Runnable) null);
+        } else {
+            stepper(s("Trajanje", "Duration"), com.thecarlauncher.util.BootScreen.seconds(act) + " s", new Runnable() {
+                public void run() {
+                    com.thecarlauncher.util.BootScreen.setSeconds(act, com.thecarlauncher.util.BootScreen.seconds(act) - 1);
+                    refreshKeep();
+                }
+            }, new Runnable() {
+                public void run() {
+                    com.thecarlauncher.util.BootScreen.setSeconds(act, com.thecarlauncher.util.BootScreen.seconds(act) + 1);
+                    refreshKeep();
+                }
+            });
+        }
+        if (has) {
+            action(s("Ukloni sliku ili video", "Remove the picture or video"), null, new Runnable() {
+                public void run() {
+                    com.thecarlauncher.util.BootScreen.clear(act);
+                    refreshKeep();
+                }
+            });
+        }
+        note(s("Slika ili video se prikazuje kada se launcher pokrene posle paljenja uređaja: slika ostaje izabrano vreme, video se pušta do kraja, pa nestaje (dodir ih odmah sklanja). Fabrička Android animacija pri paljenju se ne menja.",
+                "The picture or video shows when the launcher starts after the unit powers on: a picture stays for the chosen time, a video plays to its end, then it fades away (a touch removes it at once). The unit's own Android boot animation is not changed."));
     }
 
     /** Saturation (0), contrast (1) or warmth (2) with − / + keys. */
@@ -486,11 +633,7 @@ public class SettingsScreen extends Screen {
             final Runnable r = i == 0 ? minus : plus;
             TextView k = Mib.text(act, i == 0 ? "−" : "+", 34, Mib.semibold(act), Mib.BAR_TEXT);
             k.setGravity(Gravity.CENTER);
-            GradientDrawable g = new GradientDrawable();
-            g.setColor(0x00000000);
-            g.setStroke(Math.max(1, Mib.px(act, 1.5f)), Mib.BAR_VALUE);
-            g.setCornerRadius(Mib.px(act, 4));
-            k.setBackground(g);
+            k.setBackground(Mib.lightKey(act));
             LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(Mib.px(act, 58), Mib.px(act, 54));
             kl.leftMargin = Mib.px(act, 12);
             row.addView(k, kl);
@@ -676,17 +819,114 @@ public class SettingsScreen extends Screen {
         action(s("Datum i vreme (Android)", "Date and time (Android)"), null, intent(Settings.ACTION_DATE_SETTINGS));
     }
 
+    /** Bluetooth / Wi-Fi / CarPlay when the launcher starts or the unit wakes up. */
+    private void buildStartup() {
+        section(s("Profil", "Profile"));
+        int pre = com.thecarlauncher.util.StartupConnect.preset(act);
+        for (int i = 0; i < com.thecarlauncher.util.StartupConnect.PRESETS.length; i++) {
+            final int idx = i;
+            Object[] p = com.thecarlauncher.util.StartupConnect.PRESETS[i];
+            choice(s((String) p[0], (String) p[1]), pre == i, new Runnable() {
+                public void run() {
+                    com.thecarlauncher.util.StartupConnect.applyPreset(act, idx);
+                    refresh();
+                }
+            });
+        }
+        if (pre < 0) info(s("Prilagođeno", "Custom"), s("vaš izbor ispod", "your choice below"));
+
+        Runnable again = new Runnable() { public void run() { refresh(); } };
+        section("Bluetooth");
+        toggle(s("Uključi Bluetooth", "Turn Bluetooth on"), com.thecarlauncher.util.StartupConnect.P_BT_ON, false, again);
+        toggle(s("Poveži telefon", "Connect the phone"), com.thecarlauncher.util.StartupConnect.P_BT_CONNECT, false, again);
+        String[] t = com.thecarlauncher.util.StartupConnect.target(act);
+        boolean chosen = Prefs.str(act, com.thecarlauncher.util.StartupConnect.P_BT_DEVICE, null) != null;
+        sub(s("Telefon", "Phone"), new Page() { public void build() { buildStartupPhone(); } });
+        info(s("Povezuje se", "Connects to"), t == null ? s("poslednji povezani (još nijedan)", "the last connected (none yet)")
+                : (t[1] != null && t[1].length() > 0 ? t[1] : t[0]) + (chosen ? "" : s(" (poslednji povezani)", " (last connected)")));
+
+        section("Wi-Fi");
+        toggle(s("Uključi Wi-Fi", "Turn Wi-Fi on"), com.thecarlauncher.util.StartupConnect.P_WIFI_ON, false, again);
+        String ssid = Prefs.str(act, com.thecarlauncher.util.StartupConnect.P_WIFI_SSID, null);
+        sub(s("Mreža", "Network"), new Page() { public void build() { buildStartupWifi(); } });
+        info(s("Povezuje se", "Connects to"), ssid == null ? s("bilo koja sačuvana mreža", "any saved network") : ssid);
+
+        section("CarPlay / Android Auto");
+        toggle(s("Pokreni aplikaciju za telefon (ZLink…)", "Start the phone app (ZLink…)"),
+                com.thecarlauncher.util.StartupConnect.P_PROJECTION, false, again);
+        String proj = com.thecarlauncher.util.StartupConnect.projectionPackage(act);
+        info(s("Aplikacija", "App"), proj == null ? s("nije pronađena", "none found") : appLabel(proj));
+
+        action(s("Probaj sada", "Try now"), null, new Runnable() {
+            public void run() {
+                com.thecarlauncher.util.StartupConnect.runNow(act);
+                Ui.toast(act, s("Pokrenuto", "Started"));
+            }
+        });
+        note(s("Radi kada se launcher pokrene i kada se uređaj probudi (paljenje). Telefon mora biti već uparen sa uređajem; "
+                        + "povezivanje se pokušava dve minute. Od Androida 10 samo sistemska aplikacija (Magisk modul) sme da uključi "
+                        + "Wi-Fi; tada se Android sam poveže na sačuvane mreže. Za bežični CarPlay telefon mora jednom biti povezan "
+                        + "kroz aplikaciju za telefon.",
+                "Runs when the launcher starts and when the unit wakes up (ignition on). The phone must already be paired "
+                        + "with the unit; connecting is retried for two minutes. From Android 10 only a system app (Magisk module) "
+                        + "may switch Wi-Fi on; Android then joins saved networks itself. For wireless CarPlay the phone must have "
+                        + "been connected through the phone app once."));
+    }
+
+    private void buildStartupPhone() {
+        final String cur = Prefs.str(act, com.thecarlauncher.util.StartupConnect.P_BT_DEVICE, null);
+        choice(s("Poslednji povezani telefon", "The last connected phone"), cur == null, new Runnable() {
+            public void run() {
+                com.thecarlauncher.util.StartupConnect.choose(act, null, null);
+                onBack();
+            }
+        });
+        for (final String[] p : com.thecarlauncher.util.StartupConnect.knownPhones(act)) {
+            boolean sel = cur != null && cur.startsWith(p[0] + "|");
+            choice(p[1] != null && p[1].length() > 0 ? p[1] : p[0], sel, new Runnable() {
+                public void run() {
+                    com.thecarlauncher.util.StartupConnect.choose(act, p[0], p[1]);
+                    onBack();
+                }
+            });
+        }
+    }
+
+    private void buildStartupWifi() {
+        final String cur = Prefs.str(act, com.thecarlauncher.util.StartupConnect.P_WIFI_SSID, null);
+        choice(s("Bilo koja sačuvana mreža", "Any saved network"), cur == null, new Runnable() {
+            public void run() {
+                Prefs.put(act, com.thecarlauncher.util.StartupConnect.P_WIFI_SSID, (String) null);
+                onBack();
+            }
+        });
+        java.util.List<String> names = new java.util.ArrayList<>();
+        if (cur != null) names.add(cur);
+        for (WifiControl.Network n : WifiControl.get(act).networks()) if (!names.contains(n.ssid)) names.add(n.ssid);
+        for (final String n : names) {
+            choice(n, n.equals(cur), new Runnable() {
+                public void run() {
+                    Prefs.put(act, com.thecarlauncher.util.StartupConnect.P_WIFI_SSID, n);
+                    onBack();
+                }
+            });
+        }
+    }
+
     private void buildLanguage() {
-        String cur = Prefs.str(act, Prefs.LANGUAGE, "sr");
-        choice("Srpski (latinica)", "sr".equals(cur), new Runnable() {
-            public void run() { setLanguage("sr"); }
+        boolean auto = com.thecarlauncher.util.Lang.automatic(act);
+        String cur = com.thecarlauncher.util.Lang.current(act);
+        String detected = "";
+        for (String[] l : com.thecarlauncher.util.Lang.CHOICES) if (l[0].equals(cur)) detected = l[1];
+        choice(s("Automatski (po regionu)", "Automatic (by region)") + (auto ? " · " + detected : ""), auto, new Runnable() {
+            public void run() { setLanguage(com.thecarlauncher.util.Lang.AUTO); }
         });
-        choice("English", "en".equals(cur), new Runnable() {
-            public void run() { setLanguage("en"); }
-        });
-        choice("Türkçe", "tr".equals(cur), new Runnable() {
-            public void run() { setLanguage("tr"); }
-        });
+        for (final String[] l : com.thecarlauncher.util.Lang.CHOICES) {
+            LinearLayout row = choice(l[1], !auto && l[0].equals(cur), new Runnable() {
+                public void run() { setLanguage(l[0]); }
+            });
+            addLeading(row, flag(l[0]));
+        }
     }
 
     private void setLanguage(String l) {
@@ -712,6 +952,16 @@ public class SettingsScreen extends Screen {
     }
 
     private void buildNav() {
+        // What the Navigation tile opens: this launcher's navigation or the chosen app.
+        String chosen = NavHelper.chosenApp(act);
+        action(s("Navigacija otvara", "Navigation opens"), chosen == null ? s("Navigacija launchera", "Launcher navigation")
+                : appLabel(chosen), new Runnable() {
+            public void run() {
+                push(s("Navigacija otvara", "Navigation opens"), new Page() {
+                    public void build() { buildNavOpens(); }
+                });
+            }
+        });
         String pkg = NavHelper.preferred(act);
         action(s("Aplikacija za navigaciju", "Navigation app"), pkg == null ? s("Nije pronađena", "None found")
                 : appLabel(pkg), new Runnable() {
@@ -884,20 +1134,156 @@ public class SettingsScreen extends Screen {
         });
     }
 
+    /** Reads the library again now and says what it found. */
+    private void rescanLibrary() {
+        MusicLibrary.invalidate();
+        new Thread(new Runnable() {
+            public void run() {
+                java.util.List<com.thecarlauncher.media.Track> all = MusicLibrary.all(act);
+                int vids = 0;
+                for (com.thecarlauncher.media.Track t : all) if (t.video) vids++;
+                final int songs = all.size() - vids, v = vids;
+                ui.post(new Runnable() {
+                    public void run() {
+                        com.thecarlauncher.mib.LoadingBanner.flash("library-done", s("Pronađeno: ", "Found: ") + songs
+                                + s(" pesama", " songs") + (v > 0 ? ", " + v + s(" spotova", " videos") : ""), 3500);
+                        act.onLibraryChanged();
+                    }
+                });
+            }
+        }, "library-rescan").start();
+    }
+
+    private void buildMusicFolders() {
+        final java.util.List<String> mf = MusicLibrary.musicFolders(act);
+        choice(s("Automatski (memorija i USB)", "Automatic (storage and USB)"), mf.isEmpty(), new Runnable() {
+            public void run() {
+                MusicLibrary.setFolders(act, new java.util.ArrayList<String>());
+                refreshKeep();
+                rescanLibrary();
+            }
+        });
+        for (final String f : mf) {
+            action(f, s("ukloni", "remove"), new Runnable() {
+                public void run() {
+                    java.util.List<String> l = new java.util.ArrayList<>(MusicLibrary.musicFolders(act));
+                    l.remove(f);
+                    MusicLibrary.setFolders(act, l);
+                    refreshKeep();
+                    rescanLibrary();
+                }
+            });
+        }
+        action("+ " + s("Dodaj folder", "Add a folder"), null, new Runnable() {
+            public void run() {
+                browseDir = null;
+                push(s("Izaberi folder", "Choose a folder"), new Page() {
+                    public void build() { buildFolderBrowser(); }
+                });
+            }
+        });
+        note(s("Sa izabranim folderima launcher čita samo njih (i podfoldere), kao obične fajlove. Bez njih sam traži muziku u memoriji i na USB-u.",
+                "With folders chosen, the launcher reads only those (and their subfolders) as plain files. Without, it finds music in storage and on USB itself."));
+    }
+
+    private java.io.File browseDir;
+
+    /** Folder browser: storage roots first, then into folders; "Use this folder" adds it. */
+    private void buildFolderBrowser() {
+        if (browseDir == null) {
+            java.util.LinkedHashSet<String> roots = new java.util.LinkedHashSet<>();
+            for (java.io.File r : com.thecarlauncher.util.Storage.removableRoots(act)) roots.add(r.getPath());
+            roots.add(android.os.Environment.getExternalStorageDirectory().getPath());
+            for (String base : new String[]{"/storage", "/mnt", "/mnt/media_rw", "/mnt/usbhost", "/udisk"}) {
+                java.io.File[] fs = new java.io.File(base).listFiles();
+                if (fs == null) continue;
+                for (java.io.File f : fs) {
+                    String n = f.getName();
+                    if (!f.isDirectory() || !f.canRead() || n.equals("self") || n.equals("emulated") || n.equals("runtime")
+                            || n.equals("secure") || n.equals("asec") || n.equals("obb") || n.equals("user") || n.equals("appfuse")) continue;
+                    roots.add(f.getPath());
+                }
+            }
+            for (final String r : roots) {
+                action(r, s("otvori", "open"), new Runnable() {
+                    public void run() {
+                        browseDir = new java.io.File(r);
+                        refreshKeep();
+                    }
+                });
+            }
+            note(s("USB je obično u /storage/… ili /mnt/… (npr. usbhost, udisk).", "USB is usually under /storage/… or /mnt/… (e.g. usbhost, udisk)."));
+            return;
+        }
+        final java.io.File dir = browseDir;
+        action(s("✓ Koristi ovaj folder", "✓ Use this folder"), dir.getPath(), new Runnable() {
+            public void run() {
+                java.util.List<String> l = new java.util.ArrayList<>(MusicLibrary.musicFolders(act));
+                if (!l.contains(dir.getPath())) l.add(dir.getPath());
+                MusicLibrary.setFolders(act, l);
+                onBack();
+                refreshKeep();
+                rescanLibrary();
+            }
+        });
+        action("..", s("nazad", "up"), new Runnable() {
+            public void run() {
+                java.io.File p = dir.getParentFile();
+                browseDir = p == null || !p.canRead() ? null : p;
+                refreshKeep();
+            }
+        });
+        java.io.File[] fs = dir.listFiles();
+        int files = 0;
+        java.util.List<java.io.File> subs = new java.util.ArrayList<>();
+        if (fs != null) {
+            for (java.io.File f : fs) {
+                if (f.getName().startsWith(".")) continue;
+                if (f.isDirectory()) subs.add(f);
+                else if (f.getName().matches("(?i).+\\.(mp3|m4a|aac|flac|ogg|opus|wav|wma|mp4|m4v|mkv|avi|mov|webm)$")) files++;
+            }
+        }
+        java.util.Collections.sort(subs);
+        if (files > 0) note(files + s(" muzičkih / video fajlova u ovom folderu", " music / video files in this folder"));
+        for (final java.io.File f : subs) {
+            action(f.getName(), null, new Runnable() {
+                public void run() {
+                    browseDir = f;
+                    refreshKeep();
+                }
+            });
+        }
+        if (fs == null) note(s("Folder nije čitljiv (dozvola za pristup fajlovima?)", "Folder not readable (file access permission?)"));
+    }
+
     private void buildMedia() {
         toggle(s("Nastavi reprodukciju pri pokretanju", "Resume playback on start"), Prefs.RESUME_MEDIA, true, false);
+        if (com.thecarlauncher.unit.Unit.CAR) {
+            // android.car units: their factory music / video player would otherwise show up here.
+            toggle(s("Sakrij fabrički plejer (muzika / video)", "Hide the factory player (music / video)"),
+                    MediaHub.P_HIDE_FACTORY_PLAYER, true, new Runnable() {
+                        public void run() { MediaHub.get(act).rescanSessions(); }
+                    });
+        }
         action(s("Duboki - Srednji - Visoki", "Bass - Mid - Treble"), toneSummary(), new Runnable() {
             public void run() { act.show(LauncherActivity.SOUND, true); }
         });
+        java.util.List<String> mf = MusicLibrary.musicFolders(act);
+        action(s("Folderi za muziku", "Music folders"), mf.isEmpty() ? s("Automatski (memorija i USB)", "Automatic (storage and USB)")
+                : mf.size() == 1 ? mf.get(0) : mf.size() + s(" foldera", " folders"), new Runnable() {
+            public void run() {
+                push(s("Folderi za muziku", "Music folders"), new Page() {
+                    public void build() { buildMusicFolders(); }
+                });
+            }
+        });
+        toggle(s("Spotovi (MP4 i drugi video fajlovi)", "Music videos (MP4 and other video files)"), MusicLibrary.P_VIDEOS, true,
+                new Runnable() { public void run() { rescanLibrary(); } });
         action(s("Muzička biblioteka", "Music library"), MusicLibrary.hasPermission(act)
                 ? s("Ponovo skeniraj", "Rescan") : s("Dozvoli pristup", "Allow access"), new Runnable() {
             public void run() {
-                if (MusicLibrary.hasPermission(act)) {
-                    MusicLibrary.invalidate();
-                    Ui.toast(act, s("Biblioteka će biti ponovo skenirana", "Library will be rescanned"));
-                } else {
-                    act.requestMissingPermissions(true);
-                }
+                if (MusicLibrary.hasPermission(act)) rescanLibrary();
+                else act.requestMissingPermissions(true);
             }
         });
         if (com.thecarlauncher.util.Storage.needsAllFiles()) {
@@ -920,13 +1306,17 @@ public class SettingsScreen extends Screen {
     private static String sign(int v) { return v > 0 ? "+" + v : String.valueOf(v); }
 
     private void buildBluetooth() {
-        final boolean qf = com.thecarlauncher.util.FactoryBt.qfUnit(act);
-        if (qf) {
+        boolean qf = com.thecarlauncher.util.FactoryBt.qfUnit(act);
+        boolean twUnit = "tw".equals(com.thecarlauncher.unit.Unit.ID);
+        // hzbhd, TopWay: the launcher's own device screen through the unit's Bluetooth module.
+        boolean nforce = !qf && com.thecarlauncher.media.BtDevices.get(act).nforce();
+        if (qf || nforce) {
             action(s("Bluetooth uređaji", "Bluetooth devices"), s("poveži / novi uređaj", "connect / new device"), new Runnable() {
                 public void run() { act.show(LauncherActivity.BTDEVICES, true); }
             });
-        } else {
-            // TW platform: the unit's own Bluetooth app owns the module, phones are paired there.
+        }
+        if (twUnit) {
+            // The unit's own Bluetooth app stays one tap away (calls, phone book, and pairing while commands are off).
             action(s("Fabrička Bluetooth aplikacija", "Factory Bluetooth app"), s("upari / poveži telefone", "pair / connect phones"), new Runnable() {
                 public void run() {
                     if (!com.thecarlauncher.util.FactoryBt.open(act)) {
@@ -935,8 +1325,29 @@ public class SettingsScreen extends Screen {
                 }
             });
         }
-        toggle(s("BT audio čim se telefon poveže", "BT audio as soon as the phone connects"),
+        if (qf || twUnit) toggle(s("BT audio čim se telefon poveže", "BT audio as soon as the phone connects"),
                 Prefs.BT_AUTO_SELECT, true, false);
+        if (!qf && !nforce && !twUnit) {
+            // Other units: the factory BT music app plays the sound; the launcher opens it briefly.
+            AppRepository.App screen = MediaHub.get(act).bluetooth().appScreen();
+            String pkg = MediaHub.get(act).bluetooth().appPackage();
+            action(s("Aplikacija za BT muziku", "BT music app"), screen != null ? screen.label
+                    : pkg == null ? s("Nije pronađena", "Not found") : appLabel(pkg), new Runnable() {
+                public void run() {
+                    push(s("Aplikacija za BT muziku", "BT music app"), new Page() {
+                        public void build() { buildBtAppChoice(); }
+                    });
+                }
+            });
+            toggle(s("Otvori BT aplikaciju na trenutak (pušta zvuk)", "Open the BT app briefly (plays the sound)"),
+                    Prefs.BT_OPEN_APP, MediaHub.get(act).btOpenAppDefault(), false);
+            if (!com.thecarlauncher.util.BringBack.canOverlay(act)) {
+                action(s("Dozvoli povratak iz BT aplikacije", "Allow returning from the BT app"),
+                        s("Prikaz preko drugih aplikacija: isključeno", "Display over other apps: off"), new Runnable() {
+                            public void run() { com.thecarlauncher.util.BringBack.requestOverlay(act); }
+                        });
+            }
+        }
         toggle(s("Omot pesme sa interneta", "Cover art from the internet"), Prefs.ONLINE_COVER, true, new Runnable() {
             public void run() { MediaHub.get(act).radioChanged(); }
         });
@@ -992,7 +1403,113 @@ public class SettingsScreen extends Screen {
     }
 
     /** What this unit exposes for Bluetooth music: QF packages, hidden screens, QF broadcasts. */
+    private String reportText;
+
+    /** Builds the device report, saves it and shows it. */
+    private void deviceReport() {
+        if (android.os.Build.VERSION.SDK_INT >= 23 && android.os.Build.VERSION.SDK_INT <= 28
+                && act.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            act.requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 43);
+        }
+        com.thecarlauncher.mib.LoadingBanner.start("report", s("Pravljenje izveštaja o uređaju…", "Building the device report…"));
+        new Thread(new Runnable() {
+            public void run() {
+                final String text = com.thecarlauncher.util.DeviceReport.build(act);
+                final String path = com.thecarlauncher.util.DeviceReport.save(act, text);
+                ui.post(new Runnable() {
+                    public void run() {
+                        com.thecarlauncher.mib.LoadingBanner.stop("report");
+                        com.thecarlauncher.mib.LoadingBanner.flash("report-ok", path != null ? s("Sačuvano: ", "Saved: ") + path
+                                : s("Izveštaj nije sačuvan", "Report not saved"), 5000);
+                        reportText = (path != null ? path + "\n\n" : "") + text;
+                        push(s("Izveštaj o uređaju", "Device report"), new Page() {
+                            public void build() {
+                                if (com.thecarlauncher.util.Compat.canSend(act)) {
+                                    int left = com.thecarlauncher.util.Compat.DAILY_LIMIT - com.thecarlauncher.util.Compat.sentToday(act);
+                                    boolean apps = com.thecarlauncher.util.ApkUpload.canSend(act);
+                                    String limit = left > 0 ? s("danas još: ", "left today: ") + left : s("danas više ne", "no more today");
+                                    action(apps ? s("Pošalji sa fabričkim aplikacijama", "Send with the factory apps") : s("Pošalji programeru", "Send to the developer"),
+                                            limit, new Runnable() {
+                                        public void run() { sendReport(true); }
+                                    });
+                                    if (apps) {
+                                        action(s("Pošalji samo izveštaj", "Send the report only"), limit, new Runnable() {
+                                            public void run() { sendReport(false); }
+                                        });
+                                    }
+                                }
+                                if (com.thecarlauncher.util.ApkUpload.canSend(act)) {
+                                    action(s("Slanje fabričkih aplikacija", "Factory app upload"),
+                                            com.thecarlauncher.util.ApkUpload.running() ? s("u toku", "in progress")
+                                                    : com.thecarlauncher.util.ApkUpload.waiting(act) ? s("čeka", "waiting") : s("prikaži", "show"),
+                                            new Runnable() {
+                                                public void run() { act.show(LauncherActivity.UPLOAD, true); }
+                                            });
+                                }
+                                TextView t = Mib.text(act, reportText, 18, Mib.regular(act), Mib.WHITE);
+                                t.setSingleLine(false);
+                                t.setMaxLines(Integer.MAX_VALUE);
+                                t.setEllipsize(null);
+                                t.setTypeface(android.graphics.Typeface.MONOSPACE);
+                                t.setTextIsSelectable(true);
+                                t.setPadding(Mib.px(act, 30), Mib.px(act, 6), Mib.px(act, 40), Mib.px(act, 20));
+                                content.addView(t);
+                            }
+                        });
+                    }
+                });
+            }
+        }, "device-report").start();
+    }
+
+    /** Sends the device report as a GitHub issue (at most Compat.DAILY_LIMIT a day). */
+    private void sendReport(final boolean withApps) {
+        com.thecarlauncher.mib.LoadingBanner.start("report-send", s("Slanje izveštaja o uređaju…", "Sending the device report…"));
+        com.thecarlauncher.util.Compat.Sent sent = new com.thecarlauncher.util.Compat.Sent() {
+            public void onSent(String url, String savedPath, String error) {
+                com.thecarlauncher.mib.LoadingBanner.stop("report-send");
+                String msg = url != null ? s("Izveštaj o uređaju je poslat programeru.", "The device report was sent to the developer.")
+                        : "daily limit".equals(error) ? s("Danas je već poslato dovoljno izveštaja; ovaj je sačuvan ovde: ", "Enough reports were sent today; this one is saved here: ") + savedPath
+                        : "offline".equals(error) ? s("Izveštaj o uređaju biće poslat čim uređaj dobije internet. Sačuvan je i ovde: ", "The device report will be sent as soon as the unit is online. It is also saved here: ") + savedPath
+                        : s("Izveštaj o uređaju je sačuvan; pošalji ga programeru: ", "The device report was saved; send it to the developer: ") + savedPath;
+                com.thecarlauncher.mib.LoadingBanner.flash("report-sent", msg, 6000);
+                if (withApps && com.thecarlauncher.util.ApkUpload.waiting(act)) act.show(LauncherActivity.UPLOAD, true);
+                refreshKeep();
+            }
+        };
+        if (withApps) com.thecarlauncher.util.Compat.sendReport(act, sent);
+        else com.thecarlauncher.util.Compat.sendReportOnly(act, sent);
+    }
+
+    /** Copies the factory radio / BT / MCU apps to Download for a build made for this unit. */
+    private void exportApks() {
+        if (android.os.Build.VERSION.SDK_INT >= 23 && android.os.Build.VERSION.SDK_INT <= 28
+                && act.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            act.requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 43);
+            return;
+        }
+        com.thecarlauncher.mib.LoadingBanner.start("apks", s("Kopiranje fabričkih aplikacija…", "Copying the factory apps…"));
+        new Thread(new Runnable() {
+            public void run() {
+                final String where = com.thecarlauncher.util.DeviceReport.exportApks(act);
+                ui.post(new Runnable() {
+                    public void run() {
+                        com.thecarlauncher.mib.LoadingBanner.stop("apks");
+                        com.thecarlauncher.mib.LoadingBanner.flash("apks-ok", where != null ? s("Sačuvano: ", "Saved: ") + where
+                                : s("Kopiranje nije uspelo", "Copying failed"), 6000);
+                    }
+                });
+            }
+        }, "export-apks").start();
+    }
+
     private void buildBtDiagnostics() {
+        action(s("Izveštaj o uređaju", "Device report"), s("sačuvaj i prikaži", "save and show"), new Runnable() {
+            public void run() { deviceReport(); }
+        });
+        action(s("Izvezi fabričke aplikacije (APK)", "Export the factory apps (APK)"), s("u Download", "to Download"), new Runnable() {
+            public void run() { exportApks(); }
+        });
         info(s("— TW platforma (vozilo) —", "— TW platform (vehicle) —"), null);
         final com.thecarlauncher.car.TwProbe tw = com.thecarlauncher.car.TwProbe.get();
         action(s("Slušaj TW poruke (samo čitanje)", "Listen to TW messages (read-only)"), tw.status(), new Runnable() {
@@ -1194,7 +1711,25 @@ public class SettingsScreen extends Screen {
 
     private void buildRadio() {
         final RadioController radio = RadioController.get(act);
-        boolean ok = radio.available();
+        section(s("Izvor radija", "Radio source"));
+        choice(s("FM radio", "FM radio"), !radio.online(), new Runnable() {
+            public void run() {
+                radio.setOnline(false);
+                refresh();
+            }
+        });
+        choice(s("Internet radio", "Online radio"), radio.online(), new Runnable() {
+            public void run() {
+                radio.setOnline(true);
+                refresh();
+            }
+        });
+        note(s("Internet radio pušta stanice preko interneta (Radio Browser), na istom radio ekranu: u listi stanica birate "
+                        + "zemlju i pretragu, a stanice dodajete na trake memorija. Troši oko 60–120 MB po satu slušanja.",
+                "Online radio plays stations over the internet (Radio Browser) on the same radio screen: in the station list "
+                        + "you choose the country and search, and add stations to the preset bar. Uses about 60–120 MB per hour of listening."));
+        section(s("FM radio", "FM radio"));
+        boolean ok = radio.fmAvailable();
         info(s("FM tjuner", "FM tuner"), ok ? "K706 / QuickFish MCU" : radio.error());
         toggle(s("Ugrađeni radio u launcheru", "Built-in launcher radio"), Prefs.RADIO_INTERNAL, true, new Runnable() {
             public void run() {
@@ -2033,6 +2568,12 @@ public class SettingsScreen extends Screen {
     }
 
     private void buildAndroid() {
+        action(s("Izveštaj o uređaju", "Device report"), s("za podršku novih uređaja", "to support new units"), new Runnable() {
+            public void run() { deviceReport(); }
+        });
+        action(s("Izvezi fabričke aplikacije (APK)", "Export the factory apps (APK)"), s("u Download", "to Download"), new Runnable() {
+            public void run() { exportApks(); }
+        });
         action(s("Zvuk", "Sound"), null, intent(Settings.ACTION_SOUND_SETTINGS));
         action(s("Podrazumevani pokretač", "Default launcher"), null, new Runnable() {
             public void run() {
@@ -2094,6 +2635,13 @@ public class SettingsScreen extends Screen {
         String proj = Projection.find(act);
         if (proj != null) versionRow("App-Connect", proj);
         versionRow(s("Podaci mape", "Map data"), "© OpenStreetMap, © CARTO");
+        action(s("Pokreni asistenta za podešavanje", "Run the setup assistant"), null, new Runnable() {
+            public void run() {
+                Prefs.put(act, com.thecarlauncher.screens.WelcomeScreen.P_DONE, false);
+                Prefs.put(act, com.thecarlauncher.screens.WelcomeScreen.P_STEP, -1);
+                act.restartWelcome();
+            }
+        });
     }
 
     private void section(String text) {
@@ -2194,6 +2742,31 @@ public class SettingsScreen extends Screen {
                 }
             }
         });
+    }
+
+    private void buildNavOpens() {
+        String chosen = NavHelper.chosenApp(act);
+        choice(s("Navigacija launchera", "Launcher navigation"), chosen == null, new Runnable() {
+            public void run() {
+                Prefs.put(act, Prefs.NAV_USE_APP, false);
+                onBack();
+            }
+        });
+        for (final String p : NavHelper.navApps(act)) {
+            LinearLayout row = choice(appLabel(p), p.equals(chosen), new Runnable() {
+                public void run() {
+                    Prefs.put(act, Prefs.NAV_PKG, p);
+                    Prefs.put(act, Prefs.NAV_USE_APP, true);
+                    onBack();
+                }
+            });
+            try {
+                ImageView iv = new ImageView(act);
+                iv.setImageDrawable(act.getPackageManager().getApplicationIcon(p));
+                addLeading(row, iv);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private void address(final String name, final String key) {
@@ -2334,13 +2907,10 @@ public class SettingsScreen extends Screen {
         row.addView(v, 0, lp);
     }
 
-    /** Serbian tricolour, as the factory language bar shows the country flag. */
-    private View flag() {
-        ImageView f = new ImageView(act);
-        f.setImageResource(Mib.isTr(act) ? R.drawable.ui_ic_flag_tr : R.drawable.ui_ic_flag_rs);
-        f.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        return f;
-    }
+    /** The language's flag, as the factory language bar shows the country flag. */
+    private View flag() { return flag(com.thecarlauncher.util.Lang.current(act)); }
+
+    private View flag(String l) { return com.thecarlauncher.mib.FlagDrawable.view(act, l); }
 
     private String appLabel(String pkg) {
         AppRepository.App a = AppRepository.get(act).findPackage(pkg);

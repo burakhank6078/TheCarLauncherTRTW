@@ -14,6 +14,7 @@ public class MibTile extends ViewGroup {
     final FrameLayout box;
     final ImageView icon;
     final View line;
+    private final View glow;
     final TextView label;
     private final boolean appIcon;
     private boolean artwork;
@@ -26,17 +27,30 @@ public class MibTile extends ViewGroup {
         super(c);
         this.appIcon = appIcon;
         box = new FrameLayout(c);
-        box.setBackground(Mib.tile(c));
+        // MENU tiles show no touch feedback (as the factory home screen): the page just opens.
+        box.setBackground(Mib.skin(c, com.thecarlauncher.R.drawable.ui_skin_tile, 12, 12));
         box.setDuplicateParentStateEnabled(true);
         icon = new ImageView(c);
         icon.setImageDrawable(d);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        if (!appIcon) icon.setImageTintList(android.content.res.ColorStateList.valueOf(Mib.WHITE));
+        if (!appIcon) {
+            icon.setImageTintList(Mib.pressTint(Mib.WHITE));
+        } else {
+            // Artwork and app icons keep their colours (pressed, the tile lights up instead).
+            icon.setImageTintMode(android.graphics.PorterDuff.Mode.MULTIPLY);
+            icon.setImageTintList(Mib.pressTint(Mib.WHITE));
+        }
         box.addView(icon, new FrameLayout.LayoutParams(0, 0, Gravity.CENTER));
         addView(box);
         line = new View(c);
         line.setBackgroundColor(Mib.BLUE);
         addView(line);
+        // Factory glow under the line, fading down behind the caption (in the line's colour).
+        glow = new View(c);
+        android.graphics.drawable.Drawable g = Mib.skin(c, com.thecarlauncher.R.drawable.ui_skin_tile_glow, 2, 0);
+        g.setColorFilter(new android.graphics.LightingColorFilter(Mib.BLUE, 0));
+        glow.setBackground(g);
+        addView(glow);
         label = Mib.text(c, text, 27, Mib.bold(c), Mib.WHITE);
         label.setGravity(Gravity.CENTER);
         label.setShadowLayer(Mib.px(c, 2), 0, Mib.px(c, 1), 0xAA000000);
@@ -46,7 +60,12 @@ public class MibTile extends ViewGroup {
 
     /** MENU tile using the factory 235×154 tile artwork (drawn edge to edge, untinted). */
     public static MibTile artwork(Context c, String text, int res) {
-        MibTile t = new MibTile(c, text, c.getDrawable(res), true);
+        return artwork(c, text, c.getDrawable(res));
+    }
+
+    /** MENU tile with a 235×154 picture in the factory artwork's layout (any resolution). */
+    public static MibTile artwork(Context c, String text, Drawable d) {
+        MibTile t = new MibTile(c, text, d, true);
         t.artwork = true;
         t.icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         // The artwork carries generous padding; the factory tiles show the glyph a little larger.
@@ -90,6 +109,9 @@ public class MibTile extends ViewGroup {
         int boxH = box.getMeasuredHeight();
         box.layout(0, 0, W, boxH);
         line.layout(0, boxH, W, boxH + line.getMeasuredHeight());
+        glow.measure(MeasureSpec.makeMeasureSpec(W, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(Mib.px(getContext(), 28), MeasureSpec.EXACTLY));
+        glow.layout(0, boxH + line.getMeasuredHeight(), W, boxH + line.getMeasuredHeight() + glow.getMeasuredHeight());
         int lw = label.getMeasuredWidth();
         int top = boxH + line.getMeasuredHeight();
         label.layout((W - lw) / 2, top, (W - lw) / 2 + lw, top + label.getMeasuredHeight());

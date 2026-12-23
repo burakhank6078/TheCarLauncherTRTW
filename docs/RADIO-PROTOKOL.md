@@ -44,7 +44,9 @@ başka bir tuş (kaynak/mod); basılınca radyo uygulaması açıldı ve durum b
 | `write(0x401, 255)` | **Tuner durumunu iste** (band, frekans, hafıza); fabrika uygulaması açılışta gönderir, ilk sürümde eksikti | koddan |
 | `write(0x401, 8, slot)` | **Çalan istasyonu hafızaya kaydet**: fabrika uygulamasında bir hafıza karesine uzun basınca gider. Launcher'da da uzun basış bunu gönderir. Kareye dokunmak ise (boş görünse de) fabrikadaki gibi o slotu çağırır: fabrika `onPClick` içinde slotun dolu olup olmadığına bakmadan `(0x402, slot, band)` gönderiyor | koddan |
 | `write(0x401, 6, 0)` | Ayarlardaki düğme (otomatik arama ve kaydetme olabilir); kullanılmıyor | düşük |
-| `write(0x401, 0, 0)` | Tarama ya da otomatik kaydetme (ne olduğu kesin değil) | düşük |
+| `write(0x401, 0, …)` | **Otomatik kaydetme: ünitenin bütün hafızalarının üzerine yazar.** Launcher bunu asla göndermez (`TwRadio.allowed`) | ana projenin kodu (TS10'da denenmiş) |
+| `write(0x9E11, 192, 1)` + `write(0x9E00, 1)` | Radyoyu aç ve etkin kaynak yap (fabrika uygulaması açılmadan) | ana projenin kodu; bu araçta denenmedi |
+| `write(0x9E11, 192, 129)` | Radyoyu kapat, ses Android'e döner | ana projenin kodu; bu araçta denenmedi |
 | `write(0x401, 4, 0/1)` | Bir bayrağı değiştirir | düşük |
 | `write(0x402, sıra, band)` | Hafızadaki istasyona geç | koddan |
 | `write(0x402, 255, frekans)` | **Frekansa git** (FM 10 kHz biriminde 8750–10800, AM kHz biriminde 522–1620): fabrika uygulamasında frekans çubuğu bırakılınca gider (`FreqBarView` → `ta(freq)`). 29 Ekim'de push edilen ilk sürüm bunu yanlışlıkla "liste iste" sanıp band numarasıyla (0/1/2) gönderiyordu; düzeltildi | koddan |

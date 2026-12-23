@@ -81,21 +81,19 @@ public final class Mib {
 
     // ---- Language ---------------------------------------------------------------------------
 
-    /** Serbian (Latin) by default, like the factory unit; English and Turkish as options. */
+    /** Text in the launcher's language (see {@link com.thecarlauncher.util.Lang}) from a Serbian / English pair. */
     public static String t(Context c, String sr, String en) {
-        String l = Prefs.str(c, Prefs.LANGUAGE, "sr");
-        if ("tr".equals(l)) return Tr.get(en);
-        return "en".equals(l) ? en : sr;
+        return com.thecarlauncher.util.Lang.text(c, sr, en);
     }
 
     /** True for every language that is not Serbian (English text is the base for them). */
     /** For texts built from parts, where Turkish word order differs and a lookup is not possible. */
     public static String t(Context c, String sr, String en, String tr) {
-        String l = Prefs.str(c, Prefs.LANGUAGE, "sr");
-        return "tr".equals(l) ? tr : "en".equals(l) ? en : sr;
+        String l = com.thecarlauncher.util.Lang.current(c);
+        return "tr".equals(l) ? tr : "sr".equals(l) ? sr : com.thecarlauncher.util.Lang.text(c, sr, en);
     }
 
-    public static boolean isTr(Context c) { return "tr".equals(Prefs.str(c, Prefs.LANGUAGE, "sr")); }
+    public static boolean isTr(Context c) { return "tr".equals(com.thecarlauncher.util.Lang.current(c)); }
 
     // ---- Sizing -----------------------------------------------------------------------------
 
@@ -171,9 +169,127 @@ public final class Mib {
         ImageView v = new ImageView(c);
         v.setImageResource(res);
         v.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        v.setImageTintList(ColorStateList.valueOf(color));
+        v.setImageTintList(pressTint(color));
         return v;
     }
+
+    /**
+     * Factory key feedback is a glow on the key's background (see the pressed states of the skin
+     * pictures), not a colour change: icons and captions keep their colour while pressed.
+     */
+    public static ColorStateList pressTint(int color) {
+        return ColorStateList.valueOf(color);
+    }
+
+    /**
+     * The factory swivel for menus inside a tab: the page flips around a horizontal line across its
+     * middle until edge-on, changes to the new menu, and turns on flat again. Going back turns the
+     * other way. Driven frame by frame (not by the animator), so it also runs on head units with
+     * the system animations switched off.
+     */
+    public static void swivel(final android.view.View v, final boolean back, final Runnable change) {
+        if (v == null || v.getWidth() == 0 || !v.isShown()) {
+            change.run();
+            return;
+        }
+        // A turn still running (a quick second tap): finish it first.
+        Object old = v.getTag(com.thecarlauncher.R.id.swivel_pending);
+        if (old instanceof Turn) ((Turn) old).finish();
+        new Turn(v, back ? -90f : 90f, change).start();
+    }
+
+    /** Finishes a turn still running on v at once (its change is made, v is flat). */
+    public static void finishSwivel(android.view.View v) {
+        if (v == null) return;
+        Object old = v.getTag(com.thecarlauncher.R.id.swivel_pending);
+        if (old instanceof Turn) ((Turn) old).finish();
+    }
+
+    private static final class Turn implements Runnable {
+        static final long OUT = 340, IN = 420;
+        final android.view.View v;
+        final float turn;
+        Runnable change;
+        long t0;
+        boolean done;
+
+        Turn(android.view.View v, float turn, Runnable change) {
+            this.v = v;
+            this.turn = turn;
+            this.change = change;
+        }
+
+        void start() {
+            v.setTag(com.thecarlauncher.R.id.swivel_pending, this);
+            v.setCameraDistance(Math.max(v.getWidth(), v.getHeight()) * 8f);
+            v.setPivotX(v.getWidth() / 2f);
+            v.setPivotY(v.getHeight() / 2f);
+            t0 = android.os.SystemClock.uptimeMillis();
+            v.postOnAnimation(this);
+        }
+
+        private void swap() {
+            if (change == null) return;
+            Runnable c = change;
+            change = null;
+            c.run();
+        }
+
+        void finish() {
+            if (done) return;
+            done = true;
+            v.removeCallbacks(this);
+            swap();
+            v.setRotationX(0f);
+            if (v.getTag(com.thecarlauncher.R.id.swivel_pending) == this)
+                v.setTag(com.thecarlauncher.R.id.swivel_pending, null);
+        }
+
+        @Override
+        public void run() {
+            if (done) return;
+            long t = android.os.SystemClock.uptimeMillis() - t0;
+            if (t < OUT) {
+                float f = t / (float) OUT;
+                v.setRotationX(turn * f * f);
+            } else if (t < OUT + IN) {
+                swap();
+                float f = 1f - (t - OUT) / (float) IN;
+                v.setRotationX(-turn * f * f);
+            } else {
+                finish();
+                return;
+            }
+            v.postOnAnimation(this);
+        }
+    }
+
+    /** Text keys (framed boxes without an icon): the caption turns the ambient colour. */
+    public static void pressText(TextView t) {
+        t.setTextColor(pressTint(t.getCurrentTextColor()));
+    }
+
+    /** Framed key background (marker class so captions inside can get the press colour). */
+    public static final class KeyBox extends StateListDrawable {}
+
+    /** Gives every caption inside framed keys the press colour (call after building a page). */
+    public static void keyFeedback(android.view.View v) {
+        if (v.getBackground() instanceof KeyBox) applyText(v);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) keyFeedback(g.getChildAt(i));
+        }
+    }
+
+    private static void applyText(android.view.View v) {
+        // Re-applying is harmless: the colour shown when not pressed stays the same.
+        if (v instanceof TextView && !v.isPressed()) pressText((TextView) v);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) applyText(g.getChildAt(i));
+        }
+    }
+
 
     // ---- Drawables --------------------------------------------------------------------------
 
@@ -181,30 +297,74 @@ public final class Mib {
         return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, bottom});
     }
 
-    /** Menu tile: black with a soft grey haze from the top so it lifts off the black screen. */
+    // ---- Factory skin pictures --------------------------------------------------------------
+
+    private static final java.util.Map<Integer, android.graphics.Bitmap> SKIN = new java.util.HashMap<>();
+
+    /**
+     * A picture from the factory MIB skin (ui_skin_*) stretched like a nine-patch: the outer
+     * {@code capX} / {@code capY} skin pixels (corners, frame, shading) stay as drawn, only the
+     * middle stretches. One skin pixel is one reference-layout unit, like {@link #px}.
+     */
+    public static Drawable skin(Context c, int res, int capX, int capY) {
+        android.graphics.Bitmap b = skinBitmap(c, res);
+        b.setDensity(Math.max(1, Math.round(DisplayMetrics.DENSITY_DEFAULT / scale(c))));
+        return new android.graphics.drawable.NinePatchDrawable(c.getResources(), b,
+                nineChunk(b.getWidth(), b.getHeight(), capX, capY), new android.graphics.Rect(), null);
+    }
+
+    /** Forgets the decoded skin pictures (after switching skin). */
+    public static void clearSkinCache() {
+        SKIN.clear();
+    }
+
+    /** A factory skin picture at its own pixel size (cached), for views that draw it themselves. */
+    public static android.graphics.Bitmap skinBitmap(Context c, int res) {
+        android.graphics.Bitmap b = SKIN.get(res);
+        if (b == null) {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inScaled = false;
+            b = android.graphics.BitmapFactory.decodeResource(c.getResources(), res, o);
+            SKIN.put(res, b);
+        }
+        return b;
+    }
+
+    /** Page dot under pagers: the factory white dot for the current page, grey for the others. */
+    public static void pageDot(android.view.View d, boolean current) {
+        d.setBackgroundResource(current ? com.thecarlauncher.R.drawable.ui_skin_dot_on : com.thecarlauncher.R.drawable.ui_skin_dot_off);
+        d.setScaleX(1f);
+        d.setScaleY(1f);
+    }
+
+    /** Serialized nine-patch chunk: one stretchable column and row between the caps. */
+    private static byte[] nineChunk(int w, int h, int cx, int cy) {
+        java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate(32 + 16 + 9 * 4).order(java.nio.ByteOrder.nativeOrder());
+        buf.put((byte) 1).put((byte) 2).put((byte) 2).put((byte) 9);
+        buf.putInt(0).putInt(0);                         // div offsets (filled in by the framework)
+        buf.putInt(0).putInt(0).putInt(0).putInt(0);     // padding
+        buf.putInt(0);                                   // colour offset
+        buf.putInt(cx).putInt(w - cx).putInt(cy).putInt(h - cy);
+        for (int i = 0; i < 9; i++) buf.putInt(1);       // Res_png_9patch::NO_COLOR
+        return buf.array();
+    }
+
+    /** Menu tile: the factory tile (near black, a soft sheen from the top). Pressing colours the icon (MibTile). */
     public static Drawable tile(Context c) {
-        // Nearly black like the factory tiles, with only a faint sheen at the top.
-        GradientDrawable base = grad(0xFF111114, 0xFF040405);
-        base.setStroke(Math.max(1, px(c, 1)), 0xFF1A1A1E);
-        GradientDrawable haze = new GradientDrawable();
-        haze.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        haze.setGradientCenter(0.35f, 0.0f);
-        haze.setGradientRadius(px(c, 170));
-        haze.setColors(new int[]{0x14C8C8D2, 0x00000000});
-        LayerDrawable normal = new LayerDrawable(new Drawable[]{base, haze});
-        GradientDrawable pressed = grad(shade(BLUE, 1.0f, 0xFF), shade(BLUE, 0.55f, 0xFF));
-        pressed.setStroke(Math.max(1, px(c, 1)), shade(BLUE, 1.25f, 0xFF));
         StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_pressed}, pressed);
-        s.addState(new int[]{}, normal);
+        // Pressed: the factory tile highlight laid over the tile at partial strength (a glow).
+        Drawable lit = skin(c, com.thecarlauncher.R.drawable.ui_skin_tile_pressed, 12, 12);
+        lit.setAlpha(0x48);
+        s.addState(new int[]{android.R.attr.state_pressed}, new LayerDrawable(new Drawable[]{
+                skin(c, com.thecarlauncher.R.drawable.ui_skin_tile, 12, 12), lit}));
+        s.addState(new int[]{}, skin(c, com.thecarlauncher.R.drawable.ui_skin_tile, 12, 12));
         return s;
     }
 
-    /** Soft-key bar: blue rule on top, dark body deepening to blue at the bottom edge. */
+    /** Soft-key bar: blue (ambient) rule on top, plain black body as in the factory skin. */
     public static Drawable bar(Context c) {
-        GradientDrawable body = grad(0xFF0E0E10, 0xFF040405);
-        GradientDrawable rule = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{shade(BLUE, 0.8f, 0xFF), BLUE, BLUE, shade(BLUE, 0.8f, 0xFF)});
+        GradientDrawable body = grad(0xFF000000, 0xFF000000); // factory bar body: plain black
+        GradientDrawable rule = grad(BLUE, BLUE);
         LayerDrawable l = new LayerDrawable(new Drawable[]{body, rule});
         l.setLayerInset(1, 0, 0, 0, 0);
         // The rule is drawn as a 2px band at the top.
@@ -212,47 +372,81 @@ public final class Mib {
         return new TopBand(l, Math.max(2, px(c, 2)));
     }
 
-    public static Drawable keyPressed() {
+    /** List rows and popup cells: the factory pressed highlight (a light line on top fading down). */
+    public static Drawable keyPressed(Context c) {
         StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_pressed}, grad(shade(BLUE, 1f, 0xAA), shade(BLUE, 0.6f, 0x66)));
+        s.addState(new int[]{android.R.attr.state_pressed}, skin(c, com.thecarlauncher.R.drawable.ui_skin_key_pressed, 2, 1));
         s.addState(new int[]{}, new GradientDrawable());
         return s;
     }
 
-    /** Popup panel: near-black with a crisp white frame. */
-    public static GradientDrawable panel(Context c) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(0xFF000000);
-        d.setStroke(Math.max(1, px(c, 1.6f)), 0xFFE8E8EC);
-        return d;
+    /** Keys (soft keys, icon buttons): no background change, the icon colours instead. */
+    public static Drawable keyPlain() {
+        return new GradientDrawable();
     }
 
-    /** Square map/utility button: black box, light frame. */
+    /** The factory key / popup frame: a thin white rounded frame, filled black. */
+    private static Drawable framed(Context c) {
+        return skin(c, com.thecarlauncher.R.drawable.ui_skin_key, 8, 8);
+    }
+
+    /** Popup panel: the factory frame. */
+    public static Drawable panel(Context c) {
+        return framed(c);
+    }
+
+    /**
+     * Framed key (back, tabs, Reset, Cancel, map buttons, page arrows …): the factory key — thin
+     * white frame on black; pressed or selected (current tab), grey inside a brighter frame.
+     */
     public static Drawable box(Context c) {
-        GradientDrawable n = new GradientDrawable();
-        n.setColor(0xFF000000);
-        n.setStroke(Math.max(1, px(c, 1.6f)), 0xFFD6D6DC);
-        GradientDrawable p = new GradientDrawable();
-        p.setColor(shade(BLUE, 0.7f, 0xFF));
-        p.setStroke(Math.max(1, px(c, 1.6f)), 0xFFD6D6DC);
-        StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_pressed}, p);
-        s.addState(new int[]{}, n);
+        KeyBox s = new KeyBox();
+        s.addState(new int[]{android.R.attr.state_pressed}, skin(c, com.thecarlauncher.R.drawable.ui_skin_key_on, 8, 8));
+        s.addState(new int[]{android.R.attr.state_selected}, skin(c, com.thecarlauncher.R.drawable.ui_skin_key_on, 8, 8));
+        s.addState(new int[]{}, framed(c));
         return s;
     }
 
-    /** Light settings bar (Podešavanje sistema list rows). */
-    public static Drawable settingsBar(Context c) {
-        float r = px(c, 3);
-        GradientDrawable n = grad(0xFFE9E9EC, 0xFFC5C6CC);
-        n.setCornerRadius(r);
-        n.setStroke(Math.max(1, px(c, 1)), 0xFFF4F4F6);
-        GradientDrawable p = grad(shade(BLUE, 1.1f, 0xFF), shade(BLUE, 0.7f, 0xFF));
-        p.setCornerRadius(r);
+    /** The factory light key (on light rows and panels), a little darker while pressed. */
+    public static Drawable lightKey(Context c) {
         StateListDrawable s = new StateListDrawable();
+        Drawable p = skin(c, com.thecarlauncher.R.drawable.ui_skin_key_light, 8, 8);
+        p.setColorFilter(new android.graphics.LightingColorFilter(0xFFC4C4C4, 0));
         s.addState(new int[]{android.R.attr.state_pressed}, p);
-        s.addState(new int[]{}, n);
+        s.addState(new int[]{}, skin(c, com.thecarlauncher.R.drawable.ui_skin_key_light, 8, 8));
         return s;
+    }
+
+    /**
+     * Light settings bar (system settings list rows): the factory row, shaded inward (shadow
+     * along the top, lighter towards the bottom). Pressed, it lights up with the key glow.
+     */
+    public static Drawable settingsBar(Context c) {
+        StateListDrawable s = new StateListDrawable();
+        // Pressed: the row lit by the factory key glow.
+        s.addState(new int[]{android.R.attr.state_pressed}, new LayerDrawable(new Drawable[]{
+                skin(c, com.thecarlauncher.R.drawable.ui_skin_row, 10, 12),
+                skin(c, com.thecarlauncher.R.drawable.ui_skin_key_pressed, 2, 1)}));
+        s.addState(new int[]{}, skin(c, com.thecarlauncher.R.drawable.ui_skin_row, 10, 12));
+        return s;
+    }
+
+    /** A list row in the Setup design: the light bar, dark text (see lightList). */
+    public static void lightRow(android.widget.LinearLayout row) {
+        Context c = row.getContext();
+        row.setBackground(settingsBar(c));
+        row.setPadding(px(c, 18), 0, px(c, 22), 0);
+        row.setMinimumHeight(px(c, 78));
+    }
+
+    /** A list of light bars (lightRow) with a gap between them, as on the Setup pages. */
+    public static void lightList(android.widget.ListView list) {
+        Context c = list.getContext();
+        list.setDivider(new android.graphics.drawable.ColorDrawable(0x00000000));
+        list.setDividerHeight(px(c, 8));
+        list.setSelector(new android.graphics.drawable.ColorDrawable(0x00000000));
+        list.setPadding(0, px(c, 12), 0, px(c, 12));
+        list.setClipToPadding(false);
     }
 
     /** Square checkbox used on settings bars. */

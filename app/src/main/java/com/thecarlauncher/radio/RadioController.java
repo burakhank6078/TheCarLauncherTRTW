@@ -9,6 +9,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 
+import com.thecarlauncher.media.UnitBackend;
 import com.thecarlauncher.media.MediaHub;
 import com.thecarlauncher.util.Prefs;
 
@@ -19,7 +20,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * FM radio inside the launcher: tuner state, presets, station list and audio routing.
- * Drives the K706/QuickFish tuner through {@link K706Tuner}.
+ * Drives the K706/QuickFish tuner through {@link K706Tuner}; on android.car and SYU units the tuner
+ * belongs to the unit's own service ({@link UnitBackend}) and is driven through it.
  */
 public final class RadioController implements K706Tuner.Listener, TwRadio.Listener {
     public interface Listener { void onRadioChanged(); }
@@ -54,16 +56,20 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
     private int scanLast, scanSteps;
     private long scanSettleAt;
     private AudioFocusRequest focusRequest;
+    /** android.car / SYU units: the tuner is the unit service's, its state is polled while active. */
+    private final boolean car;
+    private Handler carWorker;
 
     private final AudioManager.OnAudioFocusChangeListener focus = new AudioManager.OnAudioFocusChangeListener() {
         @Override
         public void onAudioFocusChange(int change) {
             if (change == AudioManager.AUDIOFOCUS_LOSS) {
+                if (twMode && !active) return;
                 // Another source took over (USB player, Bluetooth, Spotify…): hand audio back.
                 stop();
             } else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
                 // Navigation prompt or call: mute the tuner and come back afterwards.
-                if (active) {
+                if (active && !twMode) { // a TW unit mixes navigation prompts itself
                     focusPaused = true;
                     tuner.mute(true);
                 }
@@ -81,8 +87,9 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
     }
 
     /**
-     * On a unit without the QF tuner (a TW unit) the launcher does not drive a tuner of its own: the factory radio
-     * app plays, and this controller mirrors and remote controls it through {@link TwRadio}.
+     * On a TW unit the tuner is reached through {@link TwRadio}, the only user of the unit's radio channel. With "Allow
+     * sending commands" on, the launcher makes the radio the unit's source itself; without it the factory radio app plays
+     * and this controller only mirrors it.
      */
     private final boolean twMode;
     private final TwRadio tw;
@@ -90,13 +97,42 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
 
     private RadioController(Context c) {
         app = c;
-        twMode = !com.thecarlauncher.util.FactoryBt.qfUnit(c);
+        twMode = "tw".equals(com.thecarlauncher.unit.Unit.ID);
         tw = TwRadio.get(c);
         tuner = new K706Tuner(c);
+        car = !twMode && UnitBackend.Get.of(c) != null;
         audio = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         freq = Prefs.integer(c, P_FREQ, FM_MIN);
         loadList(Prefs.str(c, P_PRESETS, ""), null);
         loadList(Prefs.str(c, P_STATIONS, ""), stations);
+        OnlineRadio.get(c).addListener(new OnlineRadio.Listener() {
+            @Override
+            public void onOnlineChanged() { changed(); }
+        });
+    }
+
+    // ---- Online radio (Setup → Radio → Radio source) ------------------------------------------
+
+    /** True when the radio plays internet stations instead of the FM tuner. */
+    public boolean online() { return OnlineRadio.on(app); }
+
+    private OnlineRadio net() { return OnlineRadio.get(app); }
+
+    /** Plays an online station (radio becomes the source, like pressing Radio). */
+    public void playOnline(OnlineRadio.Station st) {
+        if (st == null) return;
+        if (!net().isActive()) MediaHub.get(app).onRadioStarting();
+        net().play(st);
+        changed();
+    }
+
+    /** Switches between FM and online radio; whatever plays now stops. */
+    public void setOnline(boolean on) {
+        boolean was = isActive();
+        stop();
+        Prefs.put(app, OnlineRadio.P_MODE, on ? OnlineRadio.MODE_ONLINE : OnlineRadio.MODE_FM);
+        if (was) start();
+        changed();
     }
 
     public void addListener(Listener l) {
@@ -114,29 +150,39 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
     // ---- Availability / audio ----------------------------------------------------------------
 
     /** True when this head unit's FM tuner can be driven from the launcher. */
-    public boolean available() {
+    public boolean available() { return online() || fmAvailable(); }
+
+    /** True when this unit's FM tuner can be driven from the launcher (whatever the radio source). */
+    public boolean fmAvailable() {
         if (!Prefs.bool(app, Prefs.RADIO_INTERNAL, true)) return false;
         if (twMode) return tw.available();
+        if (car) return ub().available();
         return tuner.connect(this);
     }
 
-    public String error() { return twMode ? tw.error() : tuner.error(); }
+    public String error() { return twMode ? tw.error() : car ? ub().error() : tuner.error(); }
 
     /** The TW tuner told us something (frequency, band, name, preset or source). */
     @Override
-    public void onTwRadioChanged() { changed(); }
+    public void onTwRadioChanged() {
+        // Another source took over while the launcher had the radio on: it is not ours any more.
+        if (active && tw.sourceKnown() && !tw.isRadioSource() && SystemClock.elapsedRealtime() - carStartedAt > 5000) release();
+        changed();
+    }
+
+    private UnitBackend ub() { return UnitBackend.Get.of(app); }
 
     // ---- MCU audio switch (shared with Bluetooth music) ----------------------------------------
 
     /** Current MCU audio channel (2 = FM, 4 = Android media, others = e.g. Bluetooth), -1 unknown. */
     public int mcuChannel() {
-        if (twMode) return -1;
+        if (twMode || car) return -1;
         return tuner.connect(this) ? tuner.channel() : -1;
     }
 
     /** Switches the MCU audio channel (used to put the Bluetooth module on the speakers). */
     public boolean routeChannel(int ch) {
-        if (twMode || !tuner.connect(this)) return false;
+        if (twMode || car || !tuner.connect(this)) return false;
         if (active && ch != K706Tuner.CHANNEL_FM) stop();
         tuner.mute(true);
         tuner.route((byte) ch);
@@ -164,50 +210,77 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
     }
 
     /**
-     * True when the launcher itself plays the radio (the media bar and keys then follow it). Never on a TW unit,
-     * where the factory radio app owns the audio; see {@link #shown()} for what the radio screen displays.
+     * True when the launcher plays the radio (the media bar and keys then follow it). On a TW unit that is while the unit's
+     * source is the radio and commands are allowed; without them the factory radio app owns the audio and this stays false,
+     * see {@link #shown()} for what the radio screen displays.
      */
-    public boolean isActive() { return !twMode && active; }
+    public boolean isActive() {
+        if (online()) return net().isActive();
+        return twMode ? tw.controllable() && tw.isRadioSource() : active;
+    }
 
     /** True when the radio screen should show live tuner data: the launcher's own tuner, or the unit's active source on a TW unit. */
-    public boolean shown() { return twMode ? tw.isRadioSource() : active; }
+    public boolean shown() { return unitTuner() ? tw.isRadioSource() : isActive(); }
 
-    /** True on a TW unit, where the radio screen mirrors the factory radio app. */
-    public boolean unitTuner() { return twMode; }
+    /** True when this build is for TW units, whatever the radio source is. */
+    public boolean twUnit() { return twMode; }
+
+    /** True on a TW unit (unless online radio is chosen), where the radio screen shows the unit's own tuner. */
+    public boolean unitTuner() { return twMode && !online(); }
 
     /** The unit's band: 0 and 1 FM, 2 AM, -1 unknown (or not a TW unit). */
-    public int band() { return twMode ? tw.band() : -1; }
+    public int band() { return unitTuner() ? tw.band() : -1; }
 
     /** True when a preset tile can be recalled now (on a TW unit only the tiles of the unit's current band page). */
-    public boolean canRecall(int tile) { return !twMode || tw.canRecall(tile); }
+    public boolean canRecall(int tile) { return !unitTuner() || tw.canRecall(tile); }
 
     /** True when the buttons will do something: always for the launcher's own tuner, with the commands switch on for a TW unit. */
-    public boolean canControl() { return !twMode || tw.controllable(); }
+    public boolean canControl() { return !unitTuner() || tw.controllable(); }
 
     /** True when the station is on AM (kHz instead of MHz). */
-    public boolean isAm() { return twMode && tw.isAm(); }
+    public boolean isAm() { return unitTuner() && tw.isAm(); }
 
     /** The frequency as shown: MHz with one decimal on FM, whole kHz on AM; "--" on a TW unit until the tuner has said one. */
     public String freqText() {
-        if (twMode && tw.freq() <= 0) return "--";
+        if (unitTuner() && tw.freq() <= 0) return "--";
         return isAm() ? String.valueOf(tw.freq()) : format(freq());
     }
 
     /** False on a TW unit until it has said which source is active. */
-    public boolean sourceKnown() { return !twMode || tw.sourceKnown(); }
+    public boolean sourceKnown() { return !unitTuner() || tw.sourceKnown(); }
 
     /** Makes FM the audio source (like pressing Radio on the factory unit) and tunes the last station. */
     public boolean start() {
+        if (online()) {
+            if (net().isActive()) return true;
+            MediaHub.get(app).onRadioStarting();
+            // QF: the MCU audio switch may still be on the FM tuner; the stream is Android sound.
+            if (!car && !twMode && tuner.connect(this) && tuner.channel() == K706Tuner.CHANNEL_FM) tuner.route(K706Tuner.CHANNEL_ANDROID);
+            net().start();
+            changed();
+            return true;
+        }
         if (!available()) return false;
         if (twMode) {
             tw.addListener(this);
             boolean ok = tw.listen();
             if (tw.isOpen()) tw.requestState(); // what the unit only says when it changes: the source and the band
+            if (ok && tw.commandsAllowed() && !tw.isRadioSource() && Prefs.bool(app, Prefs.RADIO_AUTO, true)) {
+                MediaHub.get(app).onRadioStarting();
+                requestFocus();
+                active = true;
+                carStartedAt = SystemClock.elapsedRealtime();
+                tw.enterRadio();
+            }
             changed();
             return ok;
         }
         if (active) return true;
         MediaHub.get(app).onRadioStarting();
+        if (car) {
+            startCar();
+            return true;
+        }
         tuner.mute(true);
         tuner.cmd(K706Tuner.SUB_AREA, 1, 0);
         requestFocus();
@@ -232,11 +305,27 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
 
     /** Hands audio back to Android (another source was chosen). */
     public void stop() {
-        if (twMode) return; // the factory radio app owns the audio; the launcher never switches the source
         stopScan();
+        if (net().isActive()) {
+            net().stop();
+            changed();
+        }
+        if (twMode) {
+            // Without commands the factory radio app owns the audio, and nothing is sent.
+            boolean on = tw.controllable() && tw.isRadioSource();
+            if (!active && !on) return;
+            release();
+            tw.exitRadio();
+            changed();
+            return;
+        }
         if (!active) return;
         active = false;
         focusPaused = false;
+        if (car) {
+            stopCar();
+            return;
+        }
         tuner.mute(true);
         try {
             audio.setParameters("fm_radio_on=0;fm_mute=1");
@@ -248,8 +337,16 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
         changed();
     }
 
+    /** TW: lets go of the radio without telling the unit, so the factory radio app or another source can have it. */
+    public void release() {
+        if (!twMode || !active) return;
+        active = false;
+        focusPaused = false;
+        abandonFocus();
+    }
+
     public void toggle() {
-        if (active) stop();
+        if (isActive()) stop();
         else start();
     }
 
@@ -283,28 +380,50 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
         f = Math.max(FM_MIN, Math.min(FM_MAX, f));
         if (!active) start();
         setFreq(f);
-        tuner.tune(f);
+        if (car) ub().radioTune(f);
+        else tuner.tune(f);
     }
 
     public void seekUp() {
+        if (online()) {
+            net().step(true);
+            return;
+        }
         if (twMode) {
             tw.seek(true);
             return;
         }
         if (!active) start();
-        tuner.cmd(K706Tuner.SUB_SEEK_UP, 1, 0);
+        seek(true);
     }
 
     public void seekDown() {
+        if (online()) {
+            net().step(false);
+            return;
+        }
         if (twMode) {
             tw.seek(false);
             return;
         }
         if (!active) start();
-        tuner.cmd(K706Tuner.SUB_SEEK_DOWN, 2, 0);
+        seek(false);
+    }
+
+    private void seek(boolean up) {
+        if (car) {
+            ub().radioSeek(up);
+            pollCarSoon();
+        } else {
+            tuner.cmd(up ? K706Tuner.SUB_SEEK_UP : K706Tuner.SUB_SEEK_DOWN, up ? 1 : 2, 0);
+        }
     }
 
     public void stepUp() {
+        if (online()) {
+            net().step(true);
+            return;
+        }
         if (twMode) {
             tw.step(true);
             return;
@@ -313,6 +432,10 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
     }
 
     public void stepDown() {
+        if (online()) {
+            net().step(false);
+            return;
+        }
         if (twMode) {
             tw.step(false);
             return;
@@ -321,13 +444,15 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
     }
 
     public void setLocal(boolean local) {
-        if (twMode) return;
-        tuner.cmd(K706Tuner.SUB_LOC, local ? 1 : 0, 0);
+        if (twMode) return; // the unit's own setting, changed in the factory radio app
+        if (car) ub().radioLocal(local);
+        else tuner.cmd(K706Tuner.SUB_LOC, local ? 1 : 0, 0);
     }
 
     public void setRds(boolean on) {
         if (twMode) return;
-        tuner.send(K706Tuner.CMD_RDS, new byte[]{(byte) (on ? 1 : 0)});
+        if (car) ub().radioRds(on);
+        else tuner.send(K706Tuner.CMD_RDS, new byte[]{(byte) (on ? 1 : 0)});
     }
 
     private void setFreq(int f) {
@@ -341,9 +466,15 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
 
     // ---- State -------------------------------------------------------------------------------
 
-    public int freq() { return twMode ? tw.freq() : freq; }
-    public String ps() { return twMode ? tw.name() : ps; }
-    public String rt() { return twMode ? tw.text() : rt; }
+    public int freq() { return unitTuner() ? tw.freq() : freq; }
+
+    public String ps() {
+        if (online()) return net().current() == null ? "" : net().current().name;
+        return twMode ? tw.name() : ps;
+    }
+
+    public String rt() { return online() ? net().status() : twMode ? tw.text() : rt; }
+
     public boolean stereo() { return !twMode && stereo; }
     public boolean scanning() { return scanning; }
 
@@ -353,6 +484,7 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
 
     /** Station name if RDS gave one, else the frequency. */
     public String label() {
+        if (online()) return net().current() == null ? "Online radio" : net().current().name;
         if (twMode) return ps().length() > 0 ? ps() : (isAm() ? "AM " + freqText() + " kHz" : "FM " + freqText() + " MHz");
         return ps.length() > 0 ? ps : "FM " + format(freq) + " MHz";
     }
@@ -366,18 +498,18 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
      * placeholder.
      */
     public Station preset(int i) {
-        if (!twMode) return presets[i];
+        if (!unitTuner()) return presets[i];
         int f = tw.presetFreq(i);
         return f <= 0 ? UNIT_PRESET : new Station(f, tw.presetName(i));
     }
 
     /** A station's frequency with its unit, as it is written in a tile ("88.3 MHz", "1008 kHz"). */
     public String frequencyLabel(Station st) {
-        return twMode && isAm() ? st.freq + " kHz" : format(st.freq) + " MHz";
+        return isAm() ? st.freq + " kHz" : format(st.freq) + " MHz";
     }
 
     public int presetIndexOfCurrent() {
-        if (twMode) return tw.currentTile();
+        if (unitTuner()) return tw.currentTile();
         for (int i = 0; i < PRESETS; i++) if (presets[i] != null && presets[i].freq == freq) return i;
         return -1;
     }
@@ -386,10 +518,10 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
     public static boolean isUnitPreset(Station s) { return s == UNIT_PRESET; }
 
     /** True when a frequency can be tuned by hand now (always on the launcher's own tuner; FM only there). */
-    public boolean canTuneManually() { return twMode ? tw.canTune() && !tw.isAm() : true; }
+    public boolean canTuneManually() { return !unitTuner() || (tw.canTune() && !tw.isAm()); }
 
     /** True when the playing station can be stored on this tile now (always on the launcher's own tuner). */
-    public boolean canStore(int i) { return !twMode || tw.canStore(i); }
+    public boolean canStore(int i) { return !unitTuner() || tw.canStore(i); }
 
     public void savePreset(int i) {
         if (twMode) {
@@ -416,33 +548,119 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
     }
 
     /** The station list: the scan result on the launcher's own tuner, the stations heard so far on a TW unit. */
-    public List<Station> stations() { return twMode ? tw.heard() : stations; }
+    public List<Station> stations() { return unitTuner() ? tw.heard() : stations; }
 
     /** The band key's label (FM1, FM2, AM) on a TW unit; empty elsewhere. */
-    public String bandText() { return twMode ? tw.bandText() : ""; }
+    public String bandText() { return unitTuner() ? tw.bandText() : ""; }
 
     /** True when the band key can switch the band now. */
-    public boolean canCycleBand() { return twMode && tw.controllable() && tw.isRadioSource() && tw.band() >= 0; }
+    public boolean canCycleBand() { return unitTuner() && tw.controllable() && tw.isRadioSource() && tw.band() >= 0; }
 
     public void cycleBand() {
-        if (twMode) tw.cycleBand();
+        if (unitTuner()) tw.cycleBand();
     }
 
-    /** Software scan: seek upward through the band and list every station that stops the seek. */
+    /** Station scan: the unit's own search where it has one, else seeking through the band. */
     public void startScan() {
-        if (twMode) return; // the unit has its own station list; not wired yet
+        if (twMode) return; // the list fills with the stations heard; the unit's own search would overwrite its presets
         if (!active) start();
         stations.clear();
         scanning = true;
         com.thecarlauncher.mib.LoadingBanner.start("radio-scan",
                 com.thecarlauncher.mib.LoadingBanner.t("Traženje radio stanica…", "Searching for radio stations…"));
+        if (car) {
+            // The unit's own search where it has one (SYU): it stores the stations it finds.
+            unitScanStart = SystemClock.elapsedRealtime();
+            unitScanSeen = false;
+            worker().post(new Runnable() {
+                @Override
+                public void run() {
+                    final boolean own = ub().radioSearch();
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!scanning) return;
+                            if (own) main.postDelayed(unitScanWatch, 1500);
+                            else seekScan();
+                        }
+                    });
+                }
+            });
+            changed();
+            return;
+        }
+        seekScan();
+    }
+
+    private long unitScanStart;
+    private boolean unitScanSeen;
+
+    /** Follows the unit's search until it reports done, then lists the stations it stored. */
+    private final Runnable unitScanWatch = new Runnable() {
+        @Override
+        public void run() {
+            if (!scanning) return;
+            worker().post(new Runnable() {
+                @Override
+                public void run() {
+                    final boolean busy = ub().radioSeeking();
+                    final int[] found = ub().radioStations();
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!scanning) return;
+                            if (busy) unitScanSeen = true;
+                            long t = SystemClock.elapsedRealtime() - unitScanStart;
+                            int n = found == null ? 0 : found.length;
+                            com.thecarlauncher.mib.LoadingBanner.update("radio-scan", com.thecarlauncher.mib.LoadingBanner.t(
+                                    "Traženje radio stanica… ", "Searching for radio stations… ") + n
+                                    + (freq >= FM_MIN ? String.format(java.util.Locale.US, " · %.1f MHz", freq / 100f) : ""));
+                            // Done: the search ran and stopped, or never reported itself (after 6 s); at most 3 minutes.
+                            boolean done = (!busy && (unitScanSeen || t > 6000)) || t > 180000;
+                            if (done && n == 0 && t < 180000) {
+                                // The unit's search found nothing (its tuner may not be run by its
+                                // service): seek through the band instead.
+                                stations.clear();
+                                seekScan();
+                                return;
+                            }
+                            if (done) {
+                                stations.clear();
+                                if (found != null) {
+                                    for (int f : found) stations.add(new Station(f, nameOf(f)));
+                                    java.util.Collections.sort(stations, new java.util.Comparator<Station>() {
+                                        public int compare(Station a, Station b) { return a.freq - b.freq; }
+                                    });
+                                }
+                                stopScan();
+                                return;
+                            }
+                            changed();
+                            main.postDelayed(unitScanWatch, 700);
+                        }
+                    });
+                }
+            });
+        }
+    };
+
+    /** A name already known for a frequency (earlier scans, presets), else "". */
+    private String nameOf(int f) {
+        for (Station s : presets) if (s != null && s.freq == f && s.name.length() > 0) return s.name;
+        if (f == freq && ps.length() > 0) return ps;
+        return "";
+    }
+
+    /** Software scan: seek upward through the band and list every station that stops the seek. */
+    private void seekScan() {
         scanSteps = 0;
         scanLast = FM_MIN;
         changed();
         main.postDelayed(new Runnable() {
             @Override
             public void run() {
-                tuner.tune(FM_MIN);
+                if (car) ub().radioTune(FM_MIN);
+                else tuner.tune(FM_MIN);
                 setFreq(FM_MIN);
                 main.postDelayed(scanStep, 600);
             }
@@ -455,6 +673,7 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
         com.thecarlauncher.mib.LoadingBanner.stop("radio-scan");
         main.removeCallbacks(scanStep);
         main.removeCallbacks(scanWatch);
+        main.removeCallbacks(unitScanWatch);
         Prefs.put(app, P_STATIONS, serialize(stations));
         changed();
     }
@@ -465,7 +684,7 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
             if (!scanning) return;
             scanLast = freq;
             scanSettleAt = 0;
-            tuner.cmd(K706Tuner.SUB_SEEK_UP, 1, 0);
+            seek(true);
             main.postDelayed(scanWatch, 700);
         }
     };
@@ -531,6 +750,110 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
         }
         return sb.toString();
     }
+
+    // ---- android.car / SYU units -------------------------------------------------------------------
+
+    /** Radio becomes the unit's source; its app may come up, so the launcher is brought back. */
+    private void startCar() {
+        // hcn: the factory radio service plays the sound and needs the audio focus itself.
+        unitPlays = UnitBackend.Get.radioPlaysItself(app);
+        if (!unitPlays) requestFocus();
+        active = true;
+        carStartedAt = SystemClock.elapsedRealtime();
+        notSourceCount = 0;
+        changed();
+        worker().post(new Runnable() {
+            @Override
+            public void run() {
+                ub().enterRadio();
+                com.thecarlauncher.media.UnitReturn.watch(app, ub(), ub().radioPackage(), "radio");
+                // hzbhd: the firmware opens its radio app over the launcher; come back over it.
+                if (UnitBackend.Get.radioOpensApp(app)) com.thecarlauncher.media.UnitReturn.whenCovered(app, "radio");
+            }
+        });
+        pollCarSoon();
+    }
+
+    /** The unit's radio app makes the sound itself (no launcher audio focus). */
+    private boolean unitPlays;
+    private long carStartedAt;
+    private int notSourceCount;
+
+    private void stopCar() {
+        main.removeCallbacks(carPoll);
+        worker().post(new Runnable() {
+            @Override
+            public void run() {
+                ub().exitRadio();
+            }
+        });
+        abandonFocus();
+        changed();
+    }
+
+    private Handler worker() {
+        if (carWorker == null) {
+            android.os.HandlerThread t = new android.os.HandlerThread("car-radio");
+            t.start();
+            carWorker = new Handler(t.getLooper());
+        }
+        return carWorker;
+    }
+
+    private void pollCarSoon() {
+        main.removeCallbacks(carPoll);
+        main.postDelayed(carPoll, 250);
+    }
+
+    /** Frequency, station name, radio text and seek state from the car service, while active. */
+    private final Runnable carPoll = new Runnable() {
+        @Override
+        public void run() {
+            if (!active) return;
+            worker().post(new Runnable() {
+                @Override
+                public void run() {
+                    final int f = ub().radioFreq();
+                    final String name = ub().radioName();
+                    final String text = ub().radioText();
+                    final boolean seek = ub().radioSeeking();
+                    final boolean lost = unitPlays && UnitBackend.Get.radioLost(app);
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!active) return;
+                            // hcn: another player became the source (radio app stopped itself).
+                            if (lost && SystemClock.elapsedRealtime() - carStartedAt > 5000) {
+                                if (++notSourceCount >= 3) {
+                                    active = false;
+                                    main.removeCallbacks(carPoll);
+                                    changed();
+                                    return;
+                                }
+                            } else {
+                                notSourceCount = 0;
+                            }
+                            boolean ch = seek != seeking;
+                            seeking = seek;
+                            if (f >= FM_MIN && f <= FM_MAX && f != freq) {
+                                setFreq(f);
+                                ch = false; // setFreq notified
+                            }
+                            String n = name == null ? "" : name.trim();
+                            String t = text == null ? "" : text.trim();
+                            if (!n.equals(ps) || !t.equals(rt)) {
+                                ps = n;
+                                rt = t;
+                                ch = true;
+                            }
+                            if (ch) changed();
+                        }
+                    });
+                }
+            });
+            main.postDelayed(this, seeking ? 300 : 1000);
+        }
+    };
 
     // ---- MCU packets -------------------------------------------------------------------------
 

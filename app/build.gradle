@@ -10,8 +10,50 @@ android {
         applicationId 'com.thecarlauncher'
         minSdk 21
         targetSdk 34
-        versionCode 66
-        versionName '4.5.0'
+        versionCode 112
+        versionName '4.21.2'
+        // Per-build random key that unlocks the encrypted service keys in assets (set by CI; empty
+        // in local builds, which then have no keys).
+        buildConfigField 'String', 'K', '"' + (System.getenv('MIBDROID_K') ?: '') + '"'
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    // One build per head-unit family (same app id, so a unit can switch between them).
+    // Software update installs the build matching the unit it runs on.
+    flavorDimensions 'unit'
+    productFlavors {
+        qf {
+            dimension 'unit'
+        }
+        hzbhd {
+            dimension 'unit'
+            versionNameSuffix '-hzbhd'
+        }
+        carsvc {
+            dimension 'unit'
+            versionNameSuffix '-carsvc'
+        }
+        syu {
+            dimension 'unit'
+            versionNameSuffix '-syu'
+        }
+        hcn {
+            dimension 'unit'
+            versionNameSuffix '-hcn'
+        }
+        tw {
+            dimension 'unit'
+            versionNameSuffix '-tw'
+        }
+        // MibDroid.apk: the one download for every unit; its setup assistant installs the
+        // build made for the unit over it.
+        universal {
+            dimension 'unit'
+            versionNameSuffix '-universal'
+        }
     }
 
     signingConfigs {

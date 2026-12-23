@@ -43,12 +43,11 @@ public class AmbientScreen extends Screen {
     @Override
     public boolean hasOwnBack() { return true; }
 
+
     @Override
     public String title() { return s("Ambijentalno osvetljenje", "Ambient lighting"); }
 
     private String s(String sr, String en) { return Mib.t(act, sr, en); }
-
-    private boolean en() { return "en".equals(Prefs.str(act, Prefs.LANGUAGE, "sr")); }
 
     private static int color(int i) { return (Integer) Mib.AMBIENT[i][2]; }
 
@@ -307,7 +306,7 @@ public class AmbientScreen extends Screen {
         private final Rect src = new Rect();
         private final RectF dst = new RectF();
 
-        InteriorView(Context c) {
+        public InteriorView(Context c) {
             super(c);
             photo = com.thecarlauncher.util.CarImages.get(c, com.thecarlauncher.util.CarImages.INTERIOR);
         }

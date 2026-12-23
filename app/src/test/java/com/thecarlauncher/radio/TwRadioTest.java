@@ -317,4 +317,11 @@ public class TwRadioTest {
         assertEquals(0, TwRadio.directionArg(true));
         assertEquals(1, TwRadio.directionArg(false));
     }
+
+    @Test
+    public void autoStoreIsNeverSent() {
+        assertFalse(TwRadio.allowed(1025, 0)); // would overwrite every preset of the unit
+        assertTrue(TwRadio.allowed(1025, 1));  // seek
+        assertTrue(TwRadio.allowed(1026, 0));  // recall slot 0
+    }
 }

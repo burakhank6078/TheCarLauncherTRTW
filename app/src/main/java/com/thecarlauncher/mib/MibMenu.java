@@ -82,7 +82,7 @@ public final class MibMenu {
             TextView row = Mib.text(c, labels.get(i), 30, Mib.semibold(c), warn.get(i) ? 0xFFF0675E : Mib.WHITE);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(Mib.px(c, 18), 0, Mib.px(c, 18), 0);
-            row.setBackground(Mib.keyPressed());
+            row.setBackground(Mib.keyPressed(row.getContext()));
             row.setClickable(true);
             row.setOnClickListener(new View.OnClickListener() {
                 @Override

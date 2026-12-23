@@ -30,7 +30,7 @@ jobs:
       - name: Unit tests
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest --no-daemon --stacktrace
+          ./gradlew testTwDebugUnitTest --no-daemon --stacktrace
 
       # Missing Turkish texts only show in English, so this warns instead of failing the build.
       - name: Check Turkish translations
@@ -65,19 +65,21 @@ jobs:
         run: |
           chmod +x gradlew
           set -o pipefail
-          if ! ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log; then
+          if ! ./gradlew assembleTwRelease --no-daemon --stacktrace 2>&1 | tee build.log; then
             # Surface the real error as an annotation so it is readable without opening the log.
             msg=$(grep -m1 -n 'What went wrong' -A12 build.log | head -14; grep -E 'error:|\.java:[0-9]+' build.log | head -20)
             msg=$(printf '%s' "$msg" | sed ':a;N;$!ba;s/\n/%0A/g')
             echo "::error title=Build log::$msg"
             exit 1
           fi
-          cp app/build/outputs/apk/release/app-release.apk TheCarLauncher.apk
+          cp app/build/outputs/apk/tw/release/app-tw-release.apk TheCarLauncher_tw.apk
+          echo "VNAME=$(grep -oP "versionName '\K[^']+" app/build.gradle)" >> "$GITHUB_ENV"
+          echo "VCODE=$(grep -oP 'versionCode \K[0-9]+' app/build.gradle)" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v5
         with:
           name: TheCarLauncher-apk
-          path: TheCarLauncher.apk
+          path: TheCarLauncher_tw.apk
 
       # The release text is the newest dated section of CHANGELOG-TR.md (the one at the top).
       - name: Release notes
@@ -88,8 +90,12 @@ jobs:
             echo
             echo '---'
             echo "Otomatik derleme: \`${{ github.ref_name }}\` dalı, ${{ github.sha }}."
-            echo 'Aşağıdaki **TheCarLauncher.apk** dosyasını indirip cihazda açarak kurun (eskisinin üzerine kurulur).'
+            echo 'Aşağıdaki **TheCarLauncher_tw.apk** dosyasını indirip cihazda açarak kurun (eskisinin üzerine kurulur).'
             echo 'Tüm sürümler: CHANGELOG-TR.md'
+            echo
+            # Setup > Software update reads these two lines.
+            echo "versionName: $VNAME"
+            echo "versionCode: $VCODE"
           } >> release-notes.md
 
       # Every push to a branch also publishes a GitHub release, so the APK can be
@@ -101,5 +107,8 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Car Launcher TR build ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          files: TheCarLauncher.apk
+          files: TheCarLauncher_tw.apk
+          # Only main is what Software update offers; other branches are test builds.
+          prerelease: ${{ github.ref != 'refs/heads/main' }}
+          make_latest: ${{ github.ref == 'refs/heads/main' }}
           body_path: release-notes.md

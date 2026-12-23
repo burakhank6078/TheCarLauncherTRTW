@@ -25,6 +25,8 @@ public final class Tone {
     private final List<Integer> sessions = new ArrayList<>();
     private int bass, mid, treble;
     private boolean globalTried;
+    /** Player sessions waiting for an equalizer until a tone is actually set. */
+    private final List<Integer> pending = new ArrayList<>();
 
     public static synchronized Tone get(Context c) {
         if (sInstance == null) sInstance = new Tone(c.getApplicationContext());
@@ -36,6 +38,40 @@ public final class Tone {
         bass = Prefs.integer(c, P_BASS, 0);
         mid = Prefs.integer(c, P_MID, 0);
         treble = Prefs.integer(c, P_TREBLE, 0);
+        // Other players (the unit's Bluetooth music app, Spotify…) announce their audio sessions:
+        // the tone follows them too, not only the launcher's own player. Not on SYU units: their
+        // Bluetooth music also passes the whole-output equalizer and the unit's own sound processor,
+        // and a second equalizer on the player made it sound worse.
+        if (!com.thecarlauncher.unit.Unit.SYU) listenToOtherPlayers(c);
+        if (!flat()) attachGlobal();
+    }
+
+    private void listenToOtherPlayers(Context c) {
+        android.content.IntentFilter f = new android.content.IntentFilter(
+                android.media.audiofx.AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION);
+        f.addAction(android.media.audiofx.AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33) c.registerReceiver(sessions(), f, Context.RECEIVER_EXPORTED);
+            else c.registerReceiver(sessions(), f);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private android.content.BroadcastReceiver sessions() {
+        return new android.content.BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, android.content.Intent i) {
+                int id = i.getIntExtra(android.media.audiofx.AudioEffect.EXTRA_AUDIO_SESSION, -1);
+                if (id <= 0) return;
+                if (android.media.audiofx.AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION.equals(i.getAction())) detach(id);
+                else if (!sessions.contains(id) && !pending.contains(id)) attach(id);
+            }
+        };
+    }
+
+    /** Called at launcher start: with a tone set, the whole output (Bluetooth music too) gets it. */
+    public void init() {
+        if (!flat()) attachGlobal();
     }
 
     public int bass() { return bass; }
@@ -53,6 +89,11 @@ public final class Tone {
         this.mid = clamp(mid);
         this.treble = clamp(treble);
         Prefs.of(app).edit().putInt(P_BASS, this.bass).putInt(P_MID, this.mid).putInt(P_TREBLE, this.treble).apply();
+        if (!flat()) {
+            for (Integer id : new ArrayList<>(pending)) create(id);
+            pending.clear();
+            attachGlobal();
+        }
         apply();
     }
 
@@ -60,8 +101,21 @@ public final class Tone {
 
     private static int clamp(int v) { return Math.max(MIN, Math.min(MAX, v)); }
 
-    /** Hooks the tone control onto an audio session (the built-in player's). */
+    private boolean flat() { return bass == 0 && mid == 0 && treble == 0; }
+
+    /**
+     * Hooks the tone control onto an audio session (the built-in player's). With all tones at 0 no
+     * equalizer is created: some head-unit audio HALs fail or stall on one, and a flat one does nothing.
+     */
     public void attach(int sessionId) {
+        if (flat()) {
+            if (!pending.contains(sessionId)) pending.add(sessionId);
+            return;
+        }
+        create(sessionId);
+    }
+
+    private void create(int sessionId) {
         try {
             Equalizer e = new Equalizer(0, sessionId);
             eqs.add(e);
@@ -73,6 +127,7 @@ public final class Tone {
     }
 
     public void detach(int sessionId) {
+        pending.remove(Integer.valueOf(sessionId));
         for (int i = eqs.size() - 1; i >= 0; i--) {
             if (sessions.get(i) != sessionId) continue;
             try {

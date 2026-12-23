@@ -226,7 +226,7 @@ public final class AppLog {
         try {
             PackageInfo me = app.getPackageManager().getPackageInfo(app.getPackageName(), 0);
             write("SYS", "launcher " + me.versionName + " (" + me.versionCode + ") language="
-                    + Prefs.str(app, Prefs.LANGUAGE, "sr"));
+                    + Lang.current(app));
         } catch (Throwable ignored) {
         }
         String[] keys = {"ro.tw.version", "ro.systemtw.version", "persist.sys.tw.car_type", "ro.board.platform",

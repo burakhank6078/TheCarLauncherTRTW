@@ -84,6 +84,7 @@ public class MusicService extends Service implements MediaPlayer.OnPreparedListe
     @Override
     public void onCreate() {
         super.onCreate();
+        com.thecarlauncher.util.CrashLog.install(this);
         sInstance = this;
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         shuffle = Prefs.bool(this, Prefs.SHUFFLE, false);
@@ -97,6 +98,14 @@ public class MusicService extends Service implements MediaPlayer.OnPreparedListe
         player.setOnCompletionListener(this);
         player.setOnErrorListener(this);
         player.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK);
+        player.setOnVideoSizeChangedListener(new MediaPlayer.OnVideoSizeChangedListener() {
+            @Override
+            public void onVideoSizeChanged(MediaPlayer mp, int w, int h) {
+                videoW = w;
+                videoH = h;
+                updateState();
+            }
+        });
 
         session = new MediaSession(this, "CarLauncher");
         session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
@@ -176,6 +185,24 @@ public class MusicService extends Service implements MediaPlayer.OnPreparedListe
 
     public List<Track> queue() { return queue; }
     public Track current() { return index >= 0 && index < queue.size() ? queue.get(index) : null; }
+
+    // ---- Music videos: the picture goes to whichever surface the media screen offers --------
+
+    private android.view.Surface videoSurface;
+    private int videoW, videoH;
+
+    public void setVideoSurface(android.view.Surface s) {
+        videoSurface = s;
+        try {
+            player.setSurface(s);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Width / height of the playing video, or 0 / 0. */
+    public int videoWidth() { return videoW; }
+
+    public int videoHeight() { return videoH; }
     public boolean hasQueue() { return !queue.isEmpty(); }
     public boolean isShuffle() { return shuffle; }
     public int repeatMode() { return repeat; }
@@ -201,7 +228,9 @@ public class MusicService extends Service implements MediaPlayer.OnPreparedListe
         final Track t = queue.get(i);
         try {
             player.reset();
+            videoW = videoH = 0;
             player.setDataSource(this, t.uri());
+            if (videoSurface != null && t.video) player.setSurface(videoSurface);
             player.prepareAsync();
         } catch (Exception e) {
             onError(player, 0, 0);
@@ -241,6 +270,7 @@ public class MusicService extends Service implements MediaPlayer.OnPreparedListe
         }
         if (!requestFocus()) return;
         session.setActive(true);
+        claimUnitAudio();
         if (!prepared) {
             playWhenReady = true;
             if (index < 0) load(0, 0, true);
@@ -258,6 +288,9 @@ public class MusicService extends Service implements MediaPlayer.OnPreparedListe
         updateState();
         leaveForeground();
         saveState();
+        // Paused by the user or another source: give the audio back, so other players (the factory
+        // radio, Bluetooth) are not kept quiet ("ducked") by a launcher that is not playing.
+        if (!focusPaused) audio.abandonAudioFocus(this);
     }
 
     public void toggle() {
@@ -313,6 +346,10 @@ public class MusicService extends Service implements MediaPlayer.OnPreparedListe
         errorStreak = 0;
         if (pendingSeek > 0) mp.seekTo(pendingSeek);
         pendingSeek = 0;
+        // Songs read straight from a USB stick / SD card folder come without a length: the
+        // player knows it now, so the time and progress bar can show.
+        Track t = current();
+        if (t != null && t.duration <= 0) updateMetadata(t);
         if (playWhenReady) play();
         else updateState();
     }
@@ -361,6 +398,21 @@ public class MusicService extends Service implements MediaPlayer.OnPreparedListe
     // ---- Audio focus -------------------------------------------------------------------
 
     @SuppressWarnings("deprecation")
+    /**
+     * android.car / SYU units: their own service keeps the speakers on its radio / Bluetooth source
+     * until the launcher's music asks for them, so it would otherwise play into nothing.
+     */
+    private void claimUnitAudio() {
+        final UnitBackend unit = UnitBackend.Get.of(this);
+        if (unit == null) return;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                unit.claimForMedia();
+            }
+        }, "unit-claim").start();
+    }
+
     private boolean requestFocus() {
         return audio.requestAudioFocus(this, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
                 == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
@@ -396,12 +448,20 @@ public class MusicService extends Service implements MediaPlayer.OnPreparedListe
 
     // ---- Session / notification ---------------------------------------------------------
 
+    private long playerDuration() {
+        try {
+            return prepared ? Math.max(0, player.getDuration()) : 0;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     private void updateMetadata(Track t) {
         MediaMetadata.Builder b = new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, t.title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, t.artist)
                 .putString(MediaMetadata.METADATA_KEY_ALBUM, t.album)
-                .putLong(MediaMetadata.METADATA_KEY_DURATION, t.duration);
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, t.duration > 0 ? t.duration : playerDuration());
         if (art != null) b.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art);
         session.setMetadata(b.build());
     }

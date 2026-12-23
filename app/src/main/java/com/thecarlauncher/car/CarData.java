@@ -33,10 +33,14 @@ public final class CarData {
 
     /** A status line on the "Status vozila" page. */
     public static final class Notice {
+        /** What the notice is about (picks its warning light). */
+        public static final int OIL = 1, SERVICE = 2, REGISTRATION = 3, TYRES = 4, FUEL = 5;
+        public final int kind;
         public final String text;
         public final boolean urgent;
 
-        Notice(String text, boolean urgent) {
+        Notice(int kind, String text, boolean urgent) {
+            this.kind = kind;
             this.text = text;
             this.urgent = urgent;
         }
@@ -45,7 +49,8 @@ public final class CarData {
     public static final double DEFAULT_TANK = 44; // Corsa C fuel tank, litres
     private static final String P_ODO = "car_odo_km", P_ODO_LIFE = "car_odo_life_km", P_FUEL = "car_fuel_log",
             P_TANK = "car_tank", P_OIL_KM = "car_oil_km", P_OIL_DATE = "car_oil_date",
-            P_REG_DATE = "car_reg_date", P_TYRES = "car_tyre_reminder", P_WINTER = "car_winter_tyres";
+            P_REG_DATE = "car_reg_date", P_TYRES = "car_tyre_reminder", P_WINTER = "car_winter_tyres",
+            P_EVERY_KM = "car_service_every_km", P_EVERY_MONTHS = "car_service_every_months";
 
     private final Context c;
 
@@ -201,11 +206,22 @@ public final class CarData {
     public void setWinterTyres(boolean on) { Prefs.put(c, P_WINTER, on); }
 
     /** Oil service: logs it as done now and sets the next one 15 000 km / one year away. */
+    /** Oil change interval in km (Vehicle → Service; 15,000 by default). */
+    public double serviceEveryKm() { return d(P_EVERY_KM, 15000); }
+
+    public void setServiceEveryKm(double km) { put(P_EVERY_KM, Math.max(500, Math.min(100000, km))); }
+
+    /** Service interval in months (12 by default). */
+    public int serviceEveryMonths() { return (int) Math.round(d(P_EVERY_MONTHS, 12)); }
+
+    public void setServiceEveryMonths(double months) { put(P_EVERY_MONTHS, Math.max(1, Math.min(60, Math.round(months)))); }
+
+    /** Service done today: the next one is one interval away (in km and in months). */
     public void oilServiceDone() {
         double odo = currentKm();
-        setOilDueKm(Math.round((odo + 15000) / 100.0) * 100.0);
+        setOilDueKm(Math.round((odo + serviceEveryKm()) / 100.0) * 100.0);
         Calendar cal = Calendar.getInstance();
-        cal.add(Calendar.YEAR, 1);
+        cal.add(Calendar.MONTH, serviceEveryMonths());
         setOilDueDate(cal.getTimeInMillis());
     }
 
@@ -225,18 +241,18 @@ public final class CarData {
         List<Notice> out = new ArrayList<>();
         if (hasOdometer() && oilDueKm() > 0) {
             double left = oilDueKm() - odometer();
-            if (left <= 0) out.add(new Notice(s("Zamena ulja je dospela!", "Oil change due now!"), true));
-            else if (left <= 1000) out.add(new Notice(s("Zamena ulja za ", "Oil change in ") + Math.round(left) + " km", false));
+            if (left <= 0) out.add(new Notice(Notice.OIL, s("Zamena ulja je dospela!", "Oil change due now!"), true));
+            else if (left <= 1000) out.add(new Notice(Notice.OIL, s("Zamena ulja za ", "Oil change in ") + Math.round(left) + " km", false));
         }
         if (oilDueDate() > 0) {
             int days = daysUntil(oilDueDate());
-            if (days <= 0) out.add(new Notice(s("Godišnji servis je dospeo!", "Annual service due now!"), true));
-            else if (days <= 30) out.add(new Notice(s("Servis za ", "Service in ") + days + s(" dana", " days"), false));
+            if (days <= 0) out.add(new Notice(Notice.SERVICE, s("Godišnji servis je dospeo!", "Annual service due now!"), true));
+            else if (days <= 30) out.add(new Notice(Notice.SERVICE, s("Servis za ", "Service in ") + days + s(" dana", " days"), false));
         }
         if (registrationDate() > 0) {
             int days = daysUntil(registrationDate());
-            if (days <= 0) out.add(new Notice(s("Registracija je istekla!", "Registration has expired!"), true));
-            else if (days <= 30) out.add(new Notice(s("Registracija ističe za ", "Registration expires in ") + days
+            if (days <= 0) out.add(new Notice(Notice.REGISTRATION, s("Registracija je istekla!", "Registration has expired!"), true));
+            else if (days <= 30) out.add(new Notice(Notice.REGISTRATION, s("Registracija ističe za ", "Registration expires in ") + days
                     + s(" dana", " days"), days <= 7));
         }
         if (tyreReminder()) {
@@ -245,14 +261,14 @@ public final class CarData {
             boolean winter = m >= Calendar.NOVEMBER || m < Calendar.APRIL;
             boolean soon = m == Calendar.OCTOBER;
             if ((winter || soon) && !winterTyres()) {
-                out.add(new Notice(s("Vreme je za zimske gume", "Time for winter tyres"), winter));
+                out.add(new Notice(Notice.TYRES, s("Vreme je za zimske gume", "Time for winter tyres"), winter));
             } else if (!winter && !soon && winterTyres() && m >= Calendar.APRIL && m <= Calendar.MAY) {
-                out.add(new Notice(s("Možete vratiti letnje gume", "You can switch back to summer tyres"), false));
+                out.add(new Notice(Notice.TYRES, s("Možete vratiti letnje gume", "You can switch back to summer tyres"), false));
             }
         }
         double range = range();
         if (range >= 0 && range < 60) {
-            out.add(new Notice(s("Rezerva goriva: još oko ", "Low fuel: about ") + Math.round(range) + " km", range < 30));
+            out.add(new Notice(Notice.FUEL, s("Rezerva goriva: još oko ", "Low fuel: about ") + Math.round(range) + " km", range < 30));
         }
         List<Notice> sorted = new ArrayList<>();
         for (Notice n : out) if (n.urgent) sorted.add(n);

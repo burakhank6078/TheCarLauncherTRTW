@@ -237,7 +237,9 @@ public final class TwProbe {
         } finally {
             sp.edit().putBoolean(RADIO_TRY, false).commit();
         }
-        if (wantPhone && !sp.getBoolean(PHONE_BAD, false)) {
+        if (wantPhone && com.thecarlauncher.media.TwService.get(appCtx).moduleOpen()) {
+            opened++; // the launcher already uses that channel: its messages come through phoneTap()
+        } else if (wantPhone && !sp.getBoolean(PHONE_BAD, false)) {
             sp.edit().putBoolean(PHONE_TRY, true).commit();
             try {
                 opened += openChannel(BT_MODULE, PHONE_ALL, BT_BAUD, extraHandler());
@@ -284,6 +286,20 @@ public final class TwProbe {
             record(m);
         } catch (Throwable ignored) {
             // an odd message must never kill the radio thread
+        }
+    }
+
+    /** The Bluetooth channel (opened by TwBluetooth) hands its messages here; recorded only with the recorder and its phone switch on. */
+    public void phoneTap(Message m) {
+        if (appCtx == null || extraUtilsOpen() || !com.thecarlauncher.util.Prefs.bool(appCtx, com.thecarlauncher.util.Prefs.REC_PHONE, false)) return;
+        if (com.thecarlauncher.radio.TwRadio.listensTo(m.what)) return; // comes over the radio channel
+        radioTap(m);
+    }
+
+    /** True when the recorder has the phone channel open itself (the messages then arrive there). */
+    private boolean extraUtilsOpen() {
+        synchronized (extraUtils) {
+            return !extraUtils.isEmpty();
         }
     }
 

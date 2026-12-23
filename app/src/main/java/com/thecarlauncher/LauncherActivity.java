@@ -66,13 +66,15 @@ import java.util.regex.Pattern;
 public class LauncherActivity extends Activity implements LocationTracker.Listener, MediaHub.Listener,
         StreetName.Listener, PhoneStatus.Listener {
     public static final String EXTRA_SCREEN = "screen";
-    public static final int MENU = 0, NAV = 1, MEDIA = 2, APPS = 3, SETTINGS = 4, VEHICLE = 5, RADIO = 6, AMBIENT = 7, SOUND = 8, APPCONNECT = 9, BTDEVICES = 10;
+    /** The launcher is the app in front (between onResume and onPause). */
+    public static volatile boolean inFront;
+    public static final int MENU = 0, NAV = 1, MEDIA = 2, APPS = 3, SETTINGS = 4, VEHICLE = 5, RADIO = 6, AMBIENT = 7, SOUND = 8, APPCONNECT = 9, BTDEVICES = 10, SOFTWARE = 11, WELCOME = 12, INTRO = 13, UPLOAD = 14;
 
     private static final int REQ_PERMS = 41;
     private static final Pattern RADIO_APP = Pattern.compile("(?i).*(radio|\\bfm\\b|\\bdab\\b).*");
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Screen[] screens = new Screen[11];
+    private final Screen[] screens = new Screen[15];
     private int current = -1;
 
     private FrameLayout content;
@@ -94,7 +96,6 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
     };
     private TextView timeView, tagView, rightView, streetView;
     private View statusBar, statusRule;
-    private ImageView backArrow;
     private ImageView btIcon, battIcon, signalIcon, msgIcon;
     private ImageView globe;
 
@@ -110,8 +111,30 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
         @Override
         public void onReceive(Context c, Intent i) {
             updateIndicators();
+            checkCompatibility();
         }
     };
+
+    /**
+     * A unit marked "not supported yet", now online: when a release supports it, the banner drops
+     * down from the top; a tap opens Software update with the build for this unit.
+     */
+    private void checkCompatibility() {
+        // Factory apps the owner agreed to send and that did not go out yet (no internet before).
+        com.thecarlauncher.util.ApkUpload.resume(this);
+        com.thecarlauncher.util.Compat.checkLater(this, new com.thecarlauncher.util.Compat.Found() {
+            @Override
+            public void onCompatibilityUpdate(com.thecarlauncher.util.Updater.Release r) {
+                if (isFinishing()) return;
+                com.thecarlauncher.mib.LoadingBanner.notice("compat-update", R.drawable.ui_ic_download,
+                        Mib.t(LauncherActivity.this, "Ovaj uređaj je sada podržan: ", "This unit is supported now: ") + r.versionName
+                                + Mib.t(LauncherActivity.this, " — dodirnite i za ažuriranje", " — tap i to update"),
+                        15000, new Runnable() {
+                            public void run() { show(SOFTWARE, true); }
+                        });
+            }
+        });
+    }
 
     private final BroadcastReceiver packageReceiver = new BroadcastReceiver() {
         @Override
@@ -120,9 +143,32 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
         }
     };
 
+    /** Set when the universal build is kept on a unit no build exists for yet (after its report). */
+    public static final String P_UNIVERSAL_UNLOCKED = "universal_unlocked";
+
+    /**
+     * The universal build (MibDroid.apk) is only the setup app: welcome, language, Wi-Fi and the
+     * compatibility check, which installs the build for the unit over it. It becomes the general
+     * launcher only on a unit no build exists for yet.
+     */
+    public static boolean setupOnly(Context c) {
+        return com.thecarlauncher.util.UnitKind.UNIVERSAL.equals(com.thecarlauncher.unit.Unit.ID)
+                && !Prefs.bool(c, P_UNIVERSAL_UNLOCKED, false);
+    }
+
+    /** Pages the setup app may show. */
+    private static boolean setupPage(int idx) {
+        return idx == INTRO || idx == WELCOME || idx == SETTINGS || idx == SOFTWARE || idx == UPLOAD;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.thecarlauncher.util.CrashLog.install(this);
+        final boolean setup = setupOnly(this);
+        // The setup app leaves the unit's radio, Bluetooth module and audio alone.
+        if (!setup) com.thecarlauncher.util.StartupConnect.onLauncherStart(this);
+        if (!setup) com.thecarlauncher.media.Tone.get(this).init();
         com.thecarlauncher.util.BringBack.launcherTask = getTaskId();
         hadAllFiles = Storage.hasAllFiles();
         IntentFilter mf = new IntentFilter(Intent.ACTION_MEDIA_MOUNTED);
@@ -132,22 +178,25 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
         mf.addDataScheme("file");
         registerReceiver(mediaMount, mf);
         Mib.loadAmbient(this);
-        com.thecarlauncher.util.AppLog.start(this);
-        com.thecarlauncher.car.CarInfoClient.get(this).setEnabled(Prefs.bool(this, Prefs.TRIP_OBD, false));
-        com.thecarlauncher.util.AmbientBle.get(this).start();
-        // The trip history listens to the GPS on its own, whatever app is in front.
-        com.thecarlauncher.car.TripGps.get(this).sync();
-        com.thecarlauncher.mib.CarEvents.get().start(this); // watches the car on its own thread, whatever app is in front
-        com.thecarlauncher.car.Elm327Link.get(this).sync(); // the OBD-II adapter, when it is switched on and chosen
-        Prefs.of(this).edit().remove("weather_temp").remove("weather_at").apply(); // the outside temperature is gone, so are its leftovers
-        com.thecarlauncher.car.VehicleState.forgetChassisNumber(this);
-        com.thecarlauncher.media.Tone.get(this).attachGlobal();
-        // The QF unit's Bluetooth module, broadcasts and MCU tuner. Not started on the TW platform, where
-        // none of them exists (no background polling, no wasted wake-ups).
-        if (com.thecarlauncher.util.FactoryBt.qfUnit(this)) {
-            com.thecarlauncher.media.QfMediaBridge.get(this);
-            com.thecarlauncher.media.GocBluetooth.get(this).start();
-            RadioController.get(this).mcuChannel(); // connects the MCU listener (also feeds the sniffer)
+        enableAnimations();
+        if (!setup) {
+            com.thecarlauncher.util.AppLog.start(this);
+            com.thecarlauncher.car.CarInfoClient.get(this).setEnabled(Prefs.bool(this, Prefs.TRIP_OBD, false));
+            com.thecarlauncher.util.AmbientBle.get(this).start();
+            // The trip history listens to the GPS on its own, whatever app is in front.
+            com.thecarlauncher.car.TripGps.get(this).sync();
+            com.thecarlauncher.mib.CarEvents.get().start(this); // watches the car on its own thread, whatever app is in front
+            com.thecarlauncher.car.Elm327Link.get(this).sync(); // the OBD-II adapter, when it is switched on and chosen
+            Prefs.of(this).edit().remove("weather_temp").remove("weather_at").apply(); // the outside temperature is gone, so are its leftovers
+            com.thecarlauncher.car.VehicleState.forgetChassisNumber(this);
+            com.thecarlauncher.media.Tone.get(this).attachGlobal();
+            // The QF unit's Bluetooth module, broadcasts and MCU tuner. Not started on the TW platform, where
+            // none of them exists (no background polling, no wasted wake-ups).
+            if (com.thecarlauncher.util.FactoryBt.qfUnit(this)) {
+                com.thecarlauncher.media.QfMediaBridge.get(this);
+                com.thecarlauncher.media.GocBluetooth.get(this).start();
+                RadioController.get(this).mcuChannel(); // connects the MCU listener (also feeds the sniffer)
+            }
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         getWindow().setStatusBarColor(0xFF000000);
@@ -184,6 +233,7 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
                 ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         rootView = root;
+        com.thecarlauncher.util.BootScreen.showOnStart(this, root);
         applyDisplay();
 
         screens[MENU] = new MenuScreen(this);
@@ -197,13 +247,22 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
         screens[SOUND] = new SoundScreen(this);
         screens[APPCONNECT] = new com.thecarlauncher.screens.AppConnectScreen(this);
         screens[BTDEVICES] = new com.thecarlauncher.screens.BtDevicesScreen(this);
+        screens[SOFTWARE] = new com.thecarlauncher.screens.UpdateScreen(this);
+        screens[WELCOME] = new com.thecarlauncher.screens.WelcomeScreen(this);
+        screens[INTRO] = new com.thecarlauncher.screens.IntroScreen(this);
+        screens[UPLOAD] = new com.thecarlauncher.screens.UploadScreen(this);
 
         int start = MENU;
         if (savedInstanceState != null) start = savedInstanceState.getInt("screen", MENU);
+        else if (setup || com.thecarlauncher.screens.WelcomeScreen.needed(this)) {
+            start = com.thecarlauncher.screens.WelcomeScreen.inProgress(this) ? WELCOME : INTRO;
+        }
         show(screenFromIntent(getIntent(), start), false);
 
-        MediaHub.get(this).connectExternal();
-        if (MusicLibrary.hasPermission(this)) MusicService.start(this);
+        if (!setup) {
+            MediaHub.get(this).connectExternal();
+            if (MusicLibrary.hasPermission(this)) MusicService.start(this);
+        }
         AppRepository.get(this);
         TripComputer.get(this);
 
@@ -217,7 +276,7 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
         sf.addAction(ConnectivityManager.CONNECTIVITY_ACTION);
         registerReceiver(statusReceiver, sf);
 
-        requestMissingPermissions(false);
+        if (!setup) requestMissingPermissions(false); // the unit's own build asks
     }
 
     /** Status bar text / icons: a touch dimmer than the white screen content. */
@@ -230,7 +289,7 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
 
         LinearLayout left = new LinearLayout(this);
         left.setGravity(Gravity.CENTER_VERTICAL);
-        left.setBackground(Mib.keyPressed());
+        left.setBackground(Mib.keyPlain());
         left.setPadding(pad, 0, Mib.px(this, 10), 0);
         left.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -238,19 +297,6 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
                 show(MENU, true);
             }
         });
-        // Back arrow for pages that have no back key of their own.
-        backArrow = Mib.icon(this, R.drawable.ui_ic_back, SB_GREY);
-        backArrow.setBackground(Mib.keyPressed());
-        backArrow.setPadding(Mib.px(this, 4), Mib.px(this, 4), Mib.px(this, 4), Mib.px(this, 4));
-        backArrow.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                onBackPressed();
-            }
-        });
-        LinearLayout.LayoutParams bal = new LinearLayout.LayoutParams(Mib.px(this, 44), Mib.px(this, 40));
-        bal.rightMargin = Mib.px(this, 14);
-        left.addView(backArrow, bal);
         ImageView compass = Mib.icon(this, R.drawable.ui_sb_compass, SB_GREY);
         left.addView(compass, new LinearLayout.LayoutParams(Mib.px(this, 24), Mib.px(this, 24)));
         streetView = Mib.text(this, "", 20, Mib.regular(this), SB_GREY);
@@ -272,7 +318,7 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
         globe = Mib.icon(this, R.drawable.ui_sb_globe, SB_GREY);
         leftSlot.addView(globe, new LinearLayout.LayoutParams(Mib.px(this, 23), Mib.px(this, 23)));
         center.addView(leftSlot, new LinearLayout.LayoutParams(slot, ViewGroup.LayoutParams.MATCH_PARENT));
-        timeView = Mib.text(this, "", 28, Mib.semibold(this), SB_GREY);
+        timeView = Mib.text(this, "", 34, Mib.semibold(this), SB_GREY);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         tl.leftMargin = Mib.px(this, 30);
@@ -294,7 +340,7 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
         battIcon = statusIcon(rightSlot, R.drawable.ui_sb_batt_4, 38, 26);
         signalIcon = statusIcon(rightSlot, R.drawable.ui_sb_sig_5, 54, 25);
         msgIcon = statusIcon(rightSlot, R.drawable.ui_sb_msg, 38, 26);
-        msgIcon.setBackground(Mib.keyPressed());
+        msgIcon.setBackground(Mib.keyPlain());
         msgIcon.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -361,6 +407,15 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
     @Override
     protected void onResume() {
         super.onResume();
+        inFront = true;
+        // Remember the connected phone for "Start-up connections" (unit service calls: background).
+        final android.content.Context app = getApplicationContext();
+        if (!setupOnly(this)) new Thread(new Runnable() {
+            @Override
+            public void run() {
+                com.thecarlauncher.util.StartupConnect.learnPhone(app);
+            }
+        }, "learn-phone").start();
         applyImmersive();
         applyDisplay();
         // Came back from the "All files access" page with it switched on: rescan.
@@ -371,12 +426,53 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
         }
         hadAllFiles = files;
         com.thecarlauncher.nav.OfflineMaps.get(this).finishDownloads();
-        MediaHub.get(this).connectExternal();
+        com.thecarlauncher.util.Updater.openSoftware = new Runnable() {
+            public void run() { show(SOFTWARE, true); }
+        };
+        com.thecarlauncher.util.Updater.autoCheck(this);
+        checkCompatibility();
+        // Once after the update: ask whether the device report and the factory apps may be sent.
+        main.postDelayed(new Runnable() {
+            public void run() {
+                if (!isFinishing() && current != WELCOME && current != INTRO)
+                    com.thecarlauncher.util.ApkUpload.offerAfterUpdate(LauncherActivity.this);
+            }
+        }, 5000);
+        if (!setupOnly(this)) {
+            main.removeCallbacks(carAlerts);
+            main.post(carAlerts);
+        }
+        if (!setupOnly(this)) MediaHub.get(this).connectExternal();
         if (current >= 0) screens[current].onShow();
     }
 
+    private com.thecarlauncher.mib.Skins.Res skinRes;
+
+    /** The launcher's resources hand out the active skin's pictures (see {@link com.thecarlauncher.mib.Skins}). */
+    @Override
+    public android.content.res.Resources getResources() {
+        android.content.res.Resources base = super.getResources();
+        if (skinRes == null || skinRes.getConfiguration().diff(base.getConfiguration()) != 0) {
+            skinRes = new com.thecarlauncher.mib.Skins.Res(getApplicationContext() != null ? getApplicationContext() : this, base);
+        }
+        return skinRes;
+    }
+
+    /** Vehicle events drop down when they come up: checked on return and every 10 minutes. */
+    private final Runnable carAlerts = new Runnable() {
+        @Override
+        public void run() {
+            com.thecarlauncher.car.CarAlerts.check(LauncherActivity.this, new Runnable() {
+                public void run() { show(VEHICLE, true); }
+            });
+            main.postDelayed(this, 10 * 60 * 1000L);
+        }
+    };
+
     @Override
     protected void onPause() {
+        inFront = false;
+        main.removeCallbacks(carAlerts);
         if (current >= 0) screens[current].onHide();
         super.onPause();
     }
@@ -411,8 +507,12 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
         if (hasFocus) applyImmersive();
     }
 
+    /** The frame the tabs are shown in (menu pages inside a tab are added on top). */
+    public FrameLayout contentFrame() { return content; }
+
     @Override
     public void onBackPressed() {
+        if (com.thecarlauncher.mib.MibSheet.back()) return;
         if (current >= 0 && screens[current].onBack()) return;
         goBack();
     }
@@ -440,11 +540,11 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
         }
     }
 
-    /** Shows the status-bar back arrow unless the page has its own back key. */
+    /**
+     * The status bar never has a back key (as the factory): every tab has its own, in its corner
+     * or in its soft-key bar.
+     */
     public void updateBackArrow() {
-        if (backArrow == null) return;
-        boolean own = current >= 0 && screens[current] != null && screens[current].hasOwnBack();
-        backArrow.setVisibility(current == MENU || own ? View.GONE : View.VISIBLE);
     }
 
     /** Kept for screens that still ask for an accent colour. */
@@ -454,7 +554,16 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
 
     public void show(int idx, boolean animate) {
         if (idx < 0 || idx >= screens.length || screens[idx] == null) return;
+        com.thecarlauncher.mib.MibSheet.dismiss();
+        if (setupOnly(this) && !setupPage(idx)) {
+            idx = com.thecarlauncher.screens.WelcomeScreen.inProgress(this) ? WELCOME : INTRO;
+        }
         hideKeyboard();
+        // Apps opened from anywhere but the folder tile show all apps (going back keeps the mode).
+        if (idx == APPS && !goingBack && screens[APPS] instanceof com.thecarlauncher.screens.AppsScreen) {
+            ((com.thecarlauncher.screens.AppsScreen) screens[APPS]).setFolder(folderNext);
+        }
+        folderNext = false;
         if (idx == current) return;
         if (!goingBack) {
             if (idx == MENU) {
@@ -469,15 +578,22 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
                 }
             }
         }
-        // Every page fades in softly (not on the very first page after start).
+        // A turn still running (a quick second tap): finish it first.
+        Mib.finishSwivel(content);
+        // Not on the very first page after start. From / to the home screen the page slides in
+        // from the side; between tabs (a tab → its Setup, Setup → back) the page flips around a
+        // horizontal line like the menus inside a tab.
         animate = current >= 0;
-        if (current >= 0) {
-            screens[current].onHide();
-            screens[current].view(content).setVisibility(View.GONE);
+        final int prev = current;
+        final boolean flip = animate && prev != MENU && idx != MENU;
+        final View oldV = prev >= 0 ? screens[prev].view(content) : null;
+        if (prev >= 0) {
+            screens[prev].onHide();
+            if (!flip) oldV.setVisibility(View.GONE);
         }
         current = idx;
         // The home screen is just the tile grid, like the factory MENU: no status bar.
-        int bar = idx == MENU ? View.GONE : View.VISIBLE;
+        int bar = idx == MENU || idx == INTRO ? View.GONE : View.VISIBLE;
         statusBar.setVisibility(bar);
         statusRule.setVisibility(bar);
         updateBackArrow();
@@ -487,29 +603,85 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
             content.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
         }
-        v.setVisibility(View.VISIBLE);
-        if (animate) {
-            v.setAlpha(0f);
-            v.animate().alpha(1f).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        if (flip) {
+            final View newV = v;
+            v.setVisibility(View.GONE);
+            Mib.swivel(content, goingBack, new Runnable() {
+                @Override
+                public void run() {
+                    oldV.setVisibility(View.GONE);
+                    newV.setAlpha(1f);
+                    newV.setTranslationX(0f);
+                    newV.setVisibility(View.VISIBLE);
+                }
+            });
+        } else {
+            v.setVisibility(View.VISIBLE);
+            if (animate) slideIn(v, goingBack);
         }
         s.onShow();
+        Mib.keyFeedback(v);
+    }
+
+    /**
+     * Tabs open like the factory MIB: the new page fades in while moving in from the side (from
+     * the right going forward, from the left going back). Only from / to the home screen; between
+     * tabs the page flips (Mib.swivel). Driven frame by frame with its own clock, so it also runs on units with
+     * the system animations switched off.
+     */
+    private void slideIn(final View v, boolean back) {
+        v.animate().cancel();
+        float w = content.getWidth() > 0 ? content.getWidth() : getResources().getDisplayMetrics().widthPixels;
+        final float from = (back ? -1 : 1) * w * 0.18f;
+        final long t0 = android.os.SystemClock.uptimeMillis(), dur = 300;
+        v.setRotationY(0f);
+        v.setTranslationX(from);
+        v.setAlpha(0f);
+        v.postOnAnimation(new Runnable() {
+            @Override
+            public void run() {
+                float f = (android.os.SystemClock.uptimeMillis() - t0) / (float) dur;
+                if (f >= 1f || v.getVisibility() != View.VISIBLE) {
+                    v.setTranslationX(0f);
+                    v.setAlpha(1f);
+                    return;
+                }
+                float e = 1f - (float) Math.pow(1f - f, 3.2f);
+                v.setTranslationX(from * (1f - e));
+                v.setAlpha(e);
+                v.postOnAnimation(this);
+            }
+        });
     }
 
     public interface ImagePicked { void onPicked(android.net.Uri uri); }
     private static final int REQ_IMAGE = 4711;
+    /** pickImage target for the boot screen picture (car pictures are 0, 1, …). */
+    public static final int PICK_BOOT_SCREEN = -2;
     private ImagePicked imagePicked;
 
     /** Lets the owner choose a picture from the unit's storage. */
     public void pickImage(int which, ImagePicked cb) {
+        pickImage(which, false, cb);
+    }
+
+    /** Lets the owner choose a picture (or, with videoToo, a picture or a video). */
+    public void pickImage(int which, boolean videoToo, ImagePicked cb) {
         imagePicked = cb;
         // Remembered too: if the launcher is rebuilt while the picker is open, the result still applies.
         Prefs.put(this, "pending_picture", which);
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+        String type = videoToo ? "*/*" : "image/*";
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type);
+        if (videoToo && android.os.Build.VERSION.SDK_INT >= 19) {
+            i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+        }
         try {
             startActivityForResult(i, REQ_IMAGE);
         } catch (Exception e) {
             try {
-                startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), REQ_IMAGE);
+                Intent g = new Intent(Intent.ACTION_GET_CONTENT).setType(type);
+                if (videoToo) g.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+                startActivityForResult(g, REQ_IMAGE);
             } catch (Exception e2) {
                 Ui.toast(this, Mib.t(this, "Nema aplikacije za izbor slike", "No app to choose a picture"));
             }
@@ -524,11 +696,31 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
                 imagePicked.onPicked(data.getData());
             } else {
                 int which = Prefs.integer(this, "pending_picture", -1);
-                if (which >= 0 && com.thecarlauncher.util.CarImages.set(this, which, data.getData())) carPicturesChanged();
+                if (which == PICK_BOOT_SCREEN) {
+                    com.thecarlauncher.util.BootScreen.set(this, data.getData(), null);
+                } else if (which >= 0 && com.thecarlauncher.util.CarImages.set(this, which, data.getData())) carPicturesChanged();
             }
         }
         imagePicked = null;
         Prefs.put(this, "pending_picture", -1);
+    }
+
+    /** Opens the welcome page again (Setup → About → Run the setup assistant). */
+    public void restartWelcome() {
+        show(INTRO, true);
+    }
+
+    /** From the welcome page: the setup assistant from its first step. */
+    public void startAssistant() {
+        Prefs.put(this, com.thecarlauncher.screens.WelcomeScreen.P_STEP, 0);
+        Prefs.put(this, com.thecarlauncher.screens.WelcomeScreen.P_RESULTS, "");
+        if (screens[WELCOME].isCreated() && current != WELCOME) {
+            screens[WELCOME].onHide();
+            View old = screens[WELCOME].view(content);
+            content.removeView(old);
+        }
+        screens[WELCOME] = new com.thecarlauncher.screens.WelcomeScreen(this);
+        show(WELCOME, true);
     }
 
     public void showSettings(int page) {
@@ -555,11 +747,34 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
      * reachable tuner). Only when the built-in radio is switched off in Setup does this go
      * straight to the factory radio app.
      */
+    /** The next show(APPS) opens the Favourites folder instead of all apps. */
+    private boolean folderNext;
+
+    /** MENU page 2 → Favourites: the Apps list with only the folder's apps. */
+    public void openFolder() {
+        folderNext = true;
+        show(APPS, true);
+    }
+
+    /** MENU → Navigation: the launcher's navigation, or the navigation app chosen for it. */
+    public void openNavigation() {
+        if (com.thecarlauncher.nav.NavHelper.chosenApp(this) != null) {
+            com.thecarlauncher.nav.NavHelper.openApp(this, LocationTracker.get(this).location());
+            return;
+        }
+        show(NAV, true);
+    }
+
     public void openRadio() {
-        if (Prefs.bool(this, Prefs.RADIO_INTERNAL, true)) {
+        // The built-in radio needs the QF MCU tuner; elsewhere the factory radio app is the radio.
+        boolean internal = Prefs.bool(this, Prefs.RADIO_INTERNAL, true)
+                && (com.thecarlauncher.unit.Unit.QF || com.thecarlauncher.radio.RadioController.get(this).available());
+        if (internal || radioPackage(this) == null) {
             show(RADIO, true);
             return;
         }
+        MusicService own = MusicService.get();
+        if (own != null && own.isPlaying()) own.pause();
         openRadioApp();
     }
 
@@ -624,7 +839,8 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
         List<String> out = new ArrayList<>();
         for (AppRepository.App a : AppRepository.get(c).all()) {
             if (a.pkg.equals(c.getPackageName()) || a.pkg.startsWith("com.android.systemui")
-                    || a.pkg.startsWith("com.android.settings") || out.contains(a.pkg)) continue;
+                    || a.pkg.startsWith("com.android.settings") || out.contains(a.pkg)
+                    || a.pkg.contains(".skins")) continue; // hcn's "com.hcn.radio.skins.*" is a skin pack, not the radio
             if (RADIO_APP.matcher(a.pkg + " " + a.label).matches()) out.add(a.pkg);
         }
         return out;
@@ -637,6 +853,26 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
     public void applyDisplay() {
         com.thecarlauncher.util.DisplayControl.applyWindow(this);
         if (rootView != null) com.thecarlauncher.util.DisplayControl.applyColors(rootView);
+    }
+
+    /**
+     * Many head units ship with Android's "Animator duration scale" at 0 (animations off), which
+     * makes every page fade, slide and banner jump straight to the end. The launcher's own
+     * animations are part of the factory look, so inside the launcher they run at normal speed.
+     */
+    private static void enableAnimations() {
+        try {
+            float scale = Build.VERSION.SDK_INT >= 26 ? android.animation.ValueAnimator.getDurationScale() : 0f;
+            if (scale > 0f) return;
+            java.lang.reflect.Method m = android.animation.ValueAnimator.class.getMethod("setDurationScale", float.class);
+            m.invoke(null, 1f);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** The music library was read again: pages showing it reload. */
+    public void onLibraryChanged() {
+        for (Screen sc : screens) if (sc != null && sc.isCreated()) sc.onPermissionsChanged();
     }
 
     /** A car picture changed: rebuild the screens that show one (Vehicle, Ambient). */
@@ -785,7 +1021,7 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
     @Override
     public void onMediaChanged() {
         MediaHub hub = MediaHub.get(this);
-        tagView.setText(hub.isRadio() ? "FM" : "");
+        tagView.setText(hub.isRadio() ? (RadioController.get(this).online() ? "WEB" : "FM") : "");
         tagView.setVisibility(hub.isRadio() ? View.VISIBLE : View.GONE);
         onPhoneStatusChanged();
     }
@@ -885,8 +1121,8 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
     private void askAllFiles(boolean force) {
         if (Storage.hasAllFiles() || (!force && Prefs.bool(this, "asked_all_files", false))) return;
         Prefs.put(this, "asked_all_files", true);
-        Ui.toast(this, Mib.t(this, "Dozvolite \"Pristup svim fajlovima\" za Car Launcher da bi se čitala muzika sa USB-a.",
-                "Allow \"All files access\" for Car Launcher so music on USB sticks can be read."));
+        Ui.toast(this, Mib.t(this, "Dozvolite \"Pristup svim fajlovima\" za MibDroid da bi se čitala muzika sa USB-a.",
+                "Allow \"All files access\" for MibDroid so music on USB sticks can be read."));
         Storage.requestAllFiles(this);
     }
 
