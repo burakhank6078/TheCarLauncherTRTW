@@ -13,8 +13,10 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 
 ---
 
-## 23 Aralık 2026
-**Ana projenin 4.21.2 sürümüyle birleştirme (sürüm 4.21.2.1)**
+## 23 Aralık 2026 – v2
+**v2: ana projenin 4.21.2 sürümüyle birleştirme**
+
+Bu fork'un sürümleri artık ayrı numaralanıyor: bu sürümün adı **v2**.
 
 Uygulamanın yeni tabanı ana projenin güncel sürümü; bu fork'un araç özelliklerinin tamamı üzerinde duruyor. Kod derlendi ve
 birim testlerinden geçti, **araçta henüz denenmedi**. Uygulamanın adı ana projede olduğu gibi artık **MibDroid**.
