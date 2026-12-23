@@ -299,8 +299,12 @@ public class EmuTest extends Instrumentation {
             kmh = 40;
             belt = 0;
             doors = 8;
-            SystemClock.sleep(9000);
             View w = (View) field(act, "carWarning");
+            // It hides itself after 8 s (WarningLogic.SHOW_MS), so catch it while it is up.
+            long w0 = SystemClock.elapsedRealtime();
+            while (w.getVisibility() != View.VISIBLE && SystemClock.elapsedRealtime() - w0 < 12000) SystemClock.sleep(200);
+            line("     warning after " + (SystemClock.elapsedRealtime() - w0) + " ms");
+            SystemClock.sleep(1500);
             check("door / belt warning while driving", w.getVisibility() == View.VISIBLE, "hidden");
             line("     warning: " + texts(w));
             shot("20-warning");

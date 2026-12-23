@@ -27,8 +27,8 @@ crashes screens
 # 3. Random touches.
 adb shell cmd package set-home-activity $P/.LauncherActivity > /dev/null
 adb shell am start -W -n $P/.LauncherActivity > /dev/null
-timeout 400 adb shell monkey -p $P -s 7 --throttle 60 --pct-syskeys 0 --pct-appswitch 0 --ignore-security-exceptions 4000 > $O/monkey.txt 2>&1
-note "monkey: $(grep -E "Events injected|aborted" $O/monkey.txt | tr "\n" " ") failed injections: $(grep -c "Injection Failed" $O/monkey.txt)"
+timeout 420 adb shell monkey -p $P -s 7 --throttle 50 --pct-touch 80 --pct-motion 20 --ignore-security-exceptions -v -v 4000 > $O/monkey.txt 2>&1
+note "monkey: $(grep -E "Events injected|aborted" $O/monkey.txt | tr "\n" " ") touches sent: $(grep -c "Sending Touch (ACTION_DOWN)" $O/monkey.txt) failed: $(grep -c "Injection Failed" $O/monkey.txt)"
 adb exec-out screencap -p > $O/90-after-monkey.png
 crashes monkey
 exit 0
