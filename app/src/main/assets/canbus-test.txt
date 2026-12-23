@@ -39,8 +39,8 @@ B05|Steering wheel slowly lock to lock|Direksiyonu yavaşça sondan sona çevir
 B06|Reverse gear for 10 s|Geri vites 10 sn (fren pedalı basılı)
 B07|Wipers and washer once|Silecek ve cam suyu bir kez
 # Group C|Sürüş (boş yol, yanında biri varsa o dokunsun; yoksa kalkmadan önce dokun)
-C01|Gently up to 30 km/h and hold 20 s|Yavaşça 30 km/s'e çık, 20 sn tut
-C02|Hold 50 km/h for 20 s|50 km/s'te 20 sn tut
+C01|Gently up to 30 km/h and hold 20 s|Yavaşça saatte 30 km'ye çık, 20 sn tut
+C02|Hold 50 km/h for 20 s|Saatte 50 km'de 20 sn tut
 C03|Brake to a full stop|Tam durana kadar fren yap
 C04|Turn left at a junction (indicator on)|Kavşakta sola dön (sinyal açık)
 C05|Turn right at a junction (indicator on)|Kavşakta sağa dön (sinyal açık)

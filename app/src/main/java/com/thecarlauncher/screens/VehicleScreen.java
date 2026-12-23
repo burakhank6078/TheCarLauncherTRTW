@@ -326,9 +326,14 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
             }
         }
         refreshLive();
+        // The list ends above the buttons and scrolls when several warnings make it longer than that.
+        ScrollView list = new ScrollView(act);
+        list.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        list.addView(col);
         FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(Mib.px(act, 470),
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        body.addView(col, ll);
+                ViewGroup.LayoutParams.MATCH_PARENT);
+        ll.bottomMargin = Mib.px(act, 34 + 60 + 8);
+        body.addView(list, ll);
 
         // Framed buttons like the factory "Start-stop" one, in a row along the bottom: Service, the digital data page
         // and the Ambient lighting screen, so they are one touch away from the status page.

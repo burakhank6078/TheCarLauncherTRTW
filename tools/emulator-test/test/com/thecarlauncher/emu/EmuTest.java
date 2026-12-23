@@ -283,6 +283,17 @@ public class EmuTest extends Instrumentation {
             String s = screenText();
             check("open doors on the status page", s.toLowerCase().contains("kapı"), s);
             shot("10-vehicle-status-doors");
+            ui(new Step() { public void run() throws Exception {
+                View box = (View) field(((Object[]) field(act, "screens"))[LauncherActivity.VEHICLE], "liveBox");
+                android.widget.ScrollView list = (android.widget.ScrollView) box.getParent().getParent();
+                android.view.ViewGroup body = (android.view.ViewGroup) list.getParent();
+                View row = body.getChildAt(body.indexOfChild(list) + 1);
+                check("status list ends above the buttons", list.getHeight() > 0 && list.getBottom() <= row.getTop(),
+                        list.getBottom() + " / " + row.getTop());
+                list.fullScroll(View.FOCUS_DOWN);
+            } });
+            SystemClock.sleep(800);
+            shot("10-vehicle-status-doors-end");
             doors = 0;
             final Object v = ((Object[]) field(act, "screens"))[LauncherActivity.VEHICLE];
             for (int p = 0; p < 10; p++) {

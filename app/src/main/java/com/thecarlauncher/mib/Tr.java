@@ -546,7 +546,7 @@ public final class Tr {
         p("Trip history", "Yolculuk geçmişi");
         p("Trip in progress", "Yolculuk sürüyor");
         p("No trips recorded yet", "Henüz kayıtlı yolculuk yok");
-        p("A trip is recorded once the speed passes 5 km/h (GPS) and ends after 5 minutes standing still.", "Hız 5 km/s'i (GPS) geçince yolculuk kaydı başlar, 5 dakika durunca biter.");
+        p("A trip is recorded once the speed passes 5 km/h (GPS) and ends after 5 minutes standing still.", "Hız saatte 5 km'yi (GPS) geçince yolculuk kaydı başlar, 5 dakika durunca biter.");
         p("trips", "yolculuk");
         p("Saves the settings (language, look, vehicle, preferences). Not included: pictures, offline maps, trip history, the car's own data, the permission to send commands and the map key (set those again by hand).", "Ayarları (dil, görünüm, araç, tercihler) kaydeder. Dahil değil: resimler, çevrimdışı haritalar, yolculuk geçmişi, araçtan okunan veriler, komut gönderme izni ve harita anahtarı (bunları elle yeniden ayarlayın).");
         p("Fuel cost (at your entered price)", "Yakıt maliyeti (girdiğiniz fiyata göre)");

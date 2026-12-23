@@ -21,6 +21,11 @@ Bu fork'un sürümleri artık ayrı numaralanıyor: bu sürümün adı **v2**.
 Uygulamanın yeni tabanı ana projenin güncel sürümü; bu fork'un araç özelliklerinin tamamı üzerinde duruyor. Kod derlendi ve
 birim testlerinden geçti, **araçta henüz denenmedi**. Uygulamanın adı ana projede olduğu gibi artık **MibDroid**.
 
+**Test sonrası düzeltmeler**
+- **Bluetooth:** telefonda müzik zaten çalarken Bluetooth'a geçince müzik artık durmuyor.
+- **Araç durumu:** birkaç uyarı aynı anda gelince liste tuşların arkasında kalmıyor; sığmayan satırlar kaydırılarak görülür.
+- Hız metinlerindeki yanlış "km/s" birimi düzeltildi.
+
 **Ana projeden gelen yenilikler**
 - **TW ünitede radyo ve Bluetooth, fabrika uygulaması açılmadan:** Ayarlar → Araç → "Üniteye komut göndermeye izin ver" açıkken Radyo
   ekranı radyoyu doğrudan başlatır; Bluetooth müzikte şarkı, süre ve tuşlar ünitenin modülünden gelir, telefonlar launcher'ın kendi
