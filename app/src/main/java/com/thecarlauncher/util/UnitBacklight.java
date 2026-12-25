@@ -186,8 +186,8 @@ public final class UnitBacklight {
         changed();
     }
 
-    /** Once a second: the channel is opened (once, by TwRadio) when commands are allowed; its opening asks for the values. */
-    static void step(Context c) {
+    /** A page with the brightness keys opens: the channel is opened (once, by TwRadio) and that asks for the values. Not at start-up. */
+    public static void ask(Context c) {
         if (tw() && !known() && Prefs.bool(c, Prefs.TW_COMMANDS, false)) TwRadio.get(c).listen();
     }
 

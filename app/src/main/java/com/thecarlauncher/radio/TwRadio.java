@@ -226,6 +226,7 @@ public final class TwRadio {
                     break;
                 case 769:
                     if (source != arg1) {
+                        if (source == 1) taken = false; // the radio was left, whoever did it
                         source = arg1;
                         changed = true;
                     }
@@ -238,6 +239,11 @@ public final class TwRadio {
 
         /** The unit's active source is the radio when its source message (0x301) says 1, as the factory radio app tests it. */
         boolean radioSource() { return source == 1; }
+
+        /** The radio was switched on from this launcher (not by the factory app or the unit itself). */
+        boolean taken;
+
+        boolean launcherRadio() { return taken && source == 1; }
 
         /** FM sits in 80.00-110.00 MHz (8000-11000), AM in 400-1800 kHz; anything else is noise. */
         static boolean plausible(int band, int f) {
@@ -358,6 +364,8 @@ public final class TwRadio {
         if (opened) return true;
         if (!available()) return false;
         SharedPreferences sp = Prefs.of(app);
+        int boot = bootCount();
+        if (boot >= 0 && Prefs.integer(app, TAKEN, -1) == boot) synchronized (state) { state.taken = true; }
         try {
             sp.edit().putBoolean(TRY, true).commit();
             Object u = cls.getConstructor(int.class).newInstance(MODULE);
@@ -441,6 +449,29 @@ public final class TwRadio {
 
     /** True when the unit's active source is the radio. */
     public boolean isRadioSource() { synchronized (state) { return state.radioSource(); } }
+
+    /**
+     * The radio plays and it was chosen in this launcher. Only then do the music keys belong to it and is it switched off for
+     * another source: a radio that the unit or the factory app runs is left alone, as before v2.
+     */
+    public boolean isLauncherRadio() { synchronized (state) { return state.launcherRadio(); } }
+
+    private static final String TAKEN = "twradio_taken_boot";
+
+    /** Remembered until the unit restarts, as the unit may restart the launcher while its radio plays on. */
+    public void setTaken(boolean on) {
+        synchronized (state) { state.taken = on; }
+        int boot = bootCount();
+        if (Prefs.integer(app, TAKEN, -1) != (on ? boot : -1)) Prefs.put(app, TAKEN, on ? boot : -1);
+    }
+
+    private int bootCount() {
+        try {
+            return android.provider.Settings.Global.getInt(app.getContentResolver(), "boot_count", -1);
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
 
     /** The preset tile of the current station (band page and slot), or -1. */
     public int currentTile() {
@@ -529,6 +560,7 @@ public final class TwRadio {
      */
     public void enterRadio() {
         enterWhenOpen = !opened;
+        setTaken(true);
         if (!canSend()) return;
         send(MSG_ACTIVITY, 192, 1);
         io.post(new Runnable() {
@@ -548,6 +580,7 @@ public final class TwRadio {
     /** Like Back in the factory radio app: the MCU switches the radio off and Android media plays again. */
     public void exitRadio() {
         enterWhenOpen = false;
+        setTaken(false);
         send(MSG_ACTIVITY, 192, 129);
     }
 

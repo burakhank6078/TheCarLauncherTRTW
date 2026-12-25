@@ -453,6 +453,7 @@ public class SettingsScreen extends Screen {
                 push(s("Skin", "Skin"), new Page() { public void build() { buildSkins(); } });
             }
         });
+        UnitBacklight.ask(act);
         // Two values, as the car's own instruments have: the headlights pick the one in use.
         for (int i = 0; i < 2; i++) {
             final boolean on = i == 1;

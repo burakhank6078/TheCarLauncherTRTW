@@ -13,6 +13,23 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 
 ---
 
+## 25 Aralık 2026 – v2.4
+**v2.4: v2 öncesindeki kararlılık**
+
+v2 öncesi son sürüm (build 60) ile bugünkü kod karşılaştırıldı. Kod derlendi ve birim testlerinden geçti; **araçta henüz denenmedi**.
+
+- **Önceki / sonraki tuşları:** v2'den beri ünite "kaynak radyo" dediğinde bu tuşlar radyoda istasyon araması başlatabiliyordu. Artık yalnızca
+  radyo launcher'dan açıldıysa radyoya gider; fabrika uygulamasının ya da ünitenin açtığı radyoya v2 öncesindeki gibi karışılmaz.
+- **USB müzik** başlarken üniteye "radyodan çık" komutu da yalnızca radyoyu launcher açtıysa gönderilir.
+- **Açılış:** ünitenin radyo / aydınlatma kanalı açılışta kurulmaz; Radyo sayfası ya da Ayarlar → Ekran açılınca kurulur.
+
+**English**
+- Since v2 the previous / next keys could start a station search whenever the unit said its source is the radio. Now they reach the radio only
+  when it was switched on in the launcher, and only then is the unit told to leave it for USB music.
+- The unit's radio / backlight channel is no longer opened at start-up, only by the Radio page and Setup → Screen. **Not tried in the car yet.**
+
+---
+
 ## 25 Aralık 2026 – v2.3
 **v2.3: ünitenin kendi ekran aydınlatması ve Bluetooth kanalı**
 

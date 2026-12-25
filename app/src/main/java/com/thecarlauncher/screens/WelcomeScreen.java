@@ -548,6 +548,7 @@ public class WelcomeScreen extends Screen implements RadioController.Listener, M
     private void renderScreen() {
         heading.setText(s("Ekran", "Screen"));
         final android.app.Activity a = act;
+        com.thecarlauncher.util.UnitBacklight.ask(act);
         final boolean lit = com.thecarlauncher.util.UnitBacklight.nightNow(act); // the value in use now
         stepper(s("Osvetljenost", "Brightness"), com.thecarlauncher.util.UnitBacklight.get(act, lit) + " %", new Runnable() {
             public void run() {

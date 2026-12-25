@@ -216,7 +216,7 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
      */
     public boolean isActive() {
         if (online()) return net().isActive();
-        return twMode ? tw.controllable() && tw.isRadioSource() : active;
+        return twMode ? tw.controllable() && tw.isLauncherRadio() : active;
     }
 
     /** True when the radio screen should show live tuner data: the launcher's own tuner, or the unit's active source on a TW unit. */
@@ -271,6 +271,8 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
                 active = true;
                 carStartedAt = SystemClock.elapsedRealtime();
                 tw.enterRadio();
+            } else if (ok && tw.commandsAllowed() && tw.isRadioSource()) {
+                tw.setTaken(true); // it plays already and was opened here now: from here on it is the launcher's source
             }
             changed();
             return ok;
@@ -312,7 +314,7 @@ public final class RadioController implements K706Tuner.Listener, TwRadio.Listen
         }
         if (twMode) {
             // Without commands the factory radio app owns the audio, and nothing is sent.
-            boolean on = tw.controllable() && tw.isRadioSource();
+            boolean on = tw.controllable() && tw.isLauncherRadio();
             if (!active && !on) return;
             release();
             tw.exitRadio();

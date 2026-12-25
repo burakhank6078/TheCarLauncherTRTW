@@ -35,11 +35,15 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 
 | Sürüm | Tarih | Durum |
 | --- | --- | --- |
-| v2.3 | 25 Aralık 2026 | Ünitenin kendi aydınlatması, Bluetooth kanalı; araçta denenecek |
+| v2.4 | 25 Aralık 2026 | v2 öncesindeki kararlılık: müzik tuşları ve radyo ayrıldı; araçta denenecek |
+| [v2.3 (build 70)](../../releases/tag/build-70) | 25 Aralık 2026 | Ünitenin kendi aydınlatması, Bluetooth kanalı; araçta denenecek |
 | [v2.2 (build 69)](../../releases/tag/build-69) | 25 Aralık 2026 | Araç testindeki hataların düzeltmeleri; araçta denenecek |
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | 4.5.0 ve öncesi | Ekim – Kasım 2026 | Eski taban |
+
+**v2.4**
+- Önceki / sonraki tuşları, radyo launcher'dan açılmadıysa artık radyoda **istasyon araması başlatmaz**; açılışta üniteye daha az dokunulur.
 
 **v2.3**
 - **Ekran parlaklığı** ünitenin kendi gündüz / gece değerleriyle; ünite cevap vermezse görüntü karartılır.

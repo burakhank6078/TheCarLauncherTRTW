@@ -33,11 +33,15 @@ The fork has its own version numbers from v2 on. Full history (in Turkish): [CHA
 
 | Version | Date | State |
 | --- | --- | --- |
-| v2.3 | 25 December 2026 | The unit's own backlight, Bluetooth channel; to be tried in the car |
+| v2.4 | 25 December 2026 | The stability from before v2: music keys and radio kept apart; to be tried in the car |
+| [v2.3 (build 70)](../../releases/tag/build-70) | 25 December 2026 | The unit's own backlight, Bluetooth channel; to be tried in the car |
 | [v2.2 (build 69)](../../releases/tag/build-69) | 25 December 2026 | Fixes for what the car test found; to be tried in the car |
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 December 2026 | Tried in the car; its faults are addressed in v2.2 |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 December 2026 | Tried in the car; its faults are addressed in v2.2 |
 | 4.5.0 and earlier | October – November 2026 | Old base |
+
+**v2.4**
+- Previous / next no longer start a **station search** unless the radio was switched on in the launcher; less is done to the unit at start-up.
 
 **v2.3**
 - **Screen brightness** through the unit's own day and night values; without an answer from the unit the picture is darkened.

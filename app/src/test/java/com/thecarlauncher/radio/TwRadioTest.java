@@ -324,4 +324,20 @@ public class TwRadioTest {
         assertTrue(TwRadio.allowed(1025, 1));  // seek
         assertTrue(TwRadio.allowed(1026, 0));  // recall slot 0
     }
+
+    @Test
+    public void aRadioTheLauncherDidNotStartIsNotItsSource() {
+        TwRadio.State s = new TwRadio.State();
+        s.apply(769, 1, 0, null);
+        assertTrue(s.radioSource());
+        assertFalse(s.launcherRadio());
+        s.apply(769, 0, 0, null);
+        s.taken = true; // switched on here: a report of the old source meanwhile does not matter
+        s.apply(769, 0, 0, null);
+        s.apply(769, 1, 0, null);
+        assertTrue(s.launcherRadio());
+        s.apply(769, 0, 0, null); // left
+        s.apply(769, 1, 0, null); // the factory app opened it again
+        assertFalse(s.launcherRadio());
+    }
 }

@@ -70,8 +70,7 @@ public final class ScreenDim {
 
     /** Once a second from CarEvents' own thread, whatever app is in front. */
     public static void step(Context c) {
-        UnitBacklight.step(c);
-        int lights = VehicleState.get().lights(); // the car's own flag, else the unit's day / night mode
+        int lights = VehicleState.get().lights(); // the car's own flag, else the unit's day / night mode when its channel is open
         boolean flipped;
         synchronized (LIGHTS) {
             flipped = LIGHTS.step(SystemClock.elapsedRealtime(), lights >= 0 ? lights : UnitBacklight.lights());

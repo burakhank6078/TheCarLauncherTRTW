@@ -88,7 +88,7 @@ public final class TwService implements UnitBackend {
 
     @Override
     public void claimForMedia() {
-        if (radio.isRadioSource()) radio.exitRadio();
+        if (radio.isLauncherRadio()) radio.exitRadio(); // the factory app leaves by itself when it loses the audio focus
     }
 
     @Override
