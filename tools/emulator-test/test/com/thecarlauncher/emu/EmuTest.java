@@ -25,6 +25,7 @@ import com.thecarlauncher.car.TripCore;
 import com.thecarlauncher.car.TripLog;
 import com.thecarlauncher.car.VehicleState;
 import com.thecarlauncher.media.MediaHub;
+import com.thecarlauncher.media.UnitSound;
 import com.thecarlauncher.radio.RadioController;
 import com.thecarlauncher.util.Prefs;
 
@@ -440,6 +441,8 @@ public class EmuTest extends Instrumentation {
             SystemClock.sleep(4000);
         } });
 
+        step("sound processor", new Step() { public void run() throws Exception { sound(); } });
+        step("backlight", new Step() { public void run() throws Exception { backlight(); } });
         step("car settings", new Step() { public void run() throws Exception {
             settings();
         } });
@@ -459,6 +462,105 @@ public class EmuTest extends Instrumentation {
             shot("60-menu-end");
         } });
         line("WRITES " + TWUtil.WRITES);
+    }
+
+    /** The unit's sound processor: off = silent; then the page, the sliders, the other values, closing, and a unit that does not answer. */
+    private void sound() throws Exception {
+        final UnitSound u = UnitSound.get(c);
+        final Object scr = ((Object[]) field(act, "screens"))[LauncherActivity.SOUND];
+        final Method set = method(scr.getClass(), "setValue", int.class, int.class);
+        show(LauncherActivity.SOUND);
+        ui(new Step() { public void run() throws Exception { set.invoke(scr, 1, 4); } });
+        SystemClock.sleep(1000);
+        check("sound switched off: nothing is sent", !wrote("0:257") && !wrote("0:266"), TWUtil.WRITES);
+        shot("35-sound-android");
+        final int objects = TWUtil.OPEN.get(0);
+        ui(new Step() { public void run() { Prefs.put(c, UnitSound.P_USE, true); u.switched(); } });
+        SystemClock.sleep(1500);
+        check("the unit answered", u.active(), null);
+        check("asking changes nothing", count("0:257,") == count("0:257,255"), TWUtil.WRITES);
+        check("the unit's own tone is shown", u.tone(0) == 2 && u.tone(1) == 0 && u.tone(2) == -1, u.tone(0) + " " + u.tone(1) + " " + u.tone(2));
+        final Object tone = com.thecarlauncher.media.Tone.get(c);
+        check("Android's equalizer is flat", (Boolean) method(tone.getClass(), "flat").invoke(tone), null);
+        shot("36-sound-unit");
+        ui(new Step() { public void run() throws Exception { for (int v = 3; v <= 6; v++) set.invoke(scr, 0, v); } });
+        SystemClock.sleep(2500);
+        check("bass on the unit, own preset", TWUtil.SOUND[0] == 0 && TWUtil.SOUND[11] == 13 && TWUtil.SOUND[14] == 13 && TWUtil.SOUND[15] == 7,
+                java.util.Arrays.toString(TWUtil.SOUND));
+        check("a drag sends only its end", count("0:257,11,") == 1, TWUtil.WRITES);
+        check("the slider stays", u.tone(0) == 6, u.tone(0));
+        shot("37-sound-unit-bass");
+
+        show(LauncherActivity.SETTINGS);
+        final Object s = ((Object[]) field(act, "screens"))[LauncherActivity.SETTINGS];
+        final Class<?> pageType = Class.forName("com.thecarlauncher.screens.SettingsScreen$Page");
+        final Object p = Proxy.newProxyInstance(pageType.getClassLoader(), new Class<?>[]{pageType}, new InvocationHandler() {
+            public Object invoke(Object proxy, Method m, Object[] a) throws Throwable {
+                if ("build".equals(m.getName())) method(s.getClass(), "buildUnitSound").invoke(s);
+                return "hashCode".equals(m.getName()) ? (Object) 1 : null;
+            }
+        });
+        ui(new Step() { public void run() throws Exception {
+            method(s.getClass(), "push", String.class, pageType).invoke(s, "Ünitenin ses işlemcisi", p);
+        } });
+        SystemClock.sleep(1500);
+        shot("38-sound-settings");
+        String t = screenText();
+        check("sound page", t.contains("Hazır ses") && t.contains("Balans") && t.contains("Fader") && t.contains("Loudness"), t);
+        ui(new Step() { public void run() {
+            u.setPreset(2);
+            u.setPlace(UnitSound.BALANCE, 3);
+            u.setPlace(UnitSound.FADER, -2);
+            u.setLoudness(true);
+        } });
+        SystemClock.sleep(2500);
+        check("preset, balance, fader, loudness", TWUtil.SOUND[0] == 2 && TWUtil.SOUND[7] == 12 && TWUtil.SOUND[6] == 7 && TWUtil.SOUND[5] == 2,
+                java.util.Arrays.toString(TWUtil.SOUND));
+        t = screenText();
+        check("the page follows", t.contains("Caz") && t.contains("sağ 3") && t.contains("ön 2"), t);
+        shot("39-sound-settings-set");
+        int bad = 0;
+        synchronized (TWUtil.WRITES) {
+            for (String w : TWUtil.WRITES) if (w.startsWith("0:257,") && !w.matches("0:257,(0|5|6|7|1[1-9]|2[0-2]|255),.*") || w.contains(":40730,")) bad++;
+        }
+        check("only known sound commands", bad == 0, TWUtil.WRITES);
+        final int asked = count("0:257,255");
+        SystemClock.sleep(5000);
+        check("the open page does not go on asking", count("0:257,255") == asked, count("0:257,255") + " / " + asked);
+        SystemClock.sleep(28000);
+        check("the sound channel is closed after use", TWUtil.OPEN.get(0) == objects, TWUtil.OPEN);
+        volts = 13.3f;
+        SystemClock.sleep(2500);
+        check("car data goes on", Math.abs(VehicleState.get().voltage() - 13.3f) < 0.06, VehicleState.get().voltage());
+        volts = 14.1f;
+        ui(new Step() { public void run() { u.setPlace(UnitSound.BALANCE, 0); } });
+        SystemClock.sleep(2500);
+        check("a key after that opens it again", TWUtil.SOUND[7] == 9, TWUtil.SOUND[7]);
+
+        TWUtil.sound = false;
+        show(LauncherActivity.SOUND);
+        SystemClock.sleep(3500);
+        check("a silent unit: Android does the tone again", !u.active() && u.unavailable() && !(Boolean) method(tone.getClass(), "flat").invoke(tone), u.active());
+        TWUtil.sound = true;
+        ui(new Step() { public void run() { Prefs.put(c, UnitSound.P_USE, false); u.switched(); } });
+        final int sent = count("0:257,");
+        ui(new Step() { public void run() throws Exception { set.invoke(scr, 1, 0); } });
+        SystemClock.sleep(1000);
+        check("switched off again: nothing more is sent", count("0:257,") == sent, null);
+        ui(new Step() { public void run() { act.onBackPressed(); } });
+        SystemClock.sleep(700);
+    }
+
+    /** The unit's own backlight (516): asked by the page, changed only by a key. */
+    private void backlight() throws Exception {
+        ui(new Step() { public void run() { com.thecarlauncher.util.UnitBacklight.ask(c); } });
+        SystemClock.sleep(1500);
+        check("backlight known, not changed", com.thecarlauncher.util.UnitBacklight.get(c, false) == 80 && !wrote("1:516,0") && !wrote("1:516,1"),
+                com.thecarlauncher.util.UnitBacklight.get(c, false));
+        ui(new Step() { public void run() { com.thecarlauncher.util.UnitBacklight.set(c, false, 70); } });
+        SystemClock.sleep(2500);
+        check("day brightness 70, night left alone", TWUtil.day == 70 && TWUtil.night == 30 && com.thecarlauncher.util.UnitBacklight.active(c),
+                TWUtil.day + " " + TWUtil.night);
     }
 
     /** Opens every page of Setup by its build method. */

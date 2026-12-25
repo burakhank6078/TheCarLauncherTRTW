@@ -32,7 +32,21 @@ public class TWUtil {
     private static boolean playing = true;
     private static int song = 0;
 
+    /** Handlers by the object they came in with: a closed one gets nothing more, and the car's module sends an id only to who opened it. */
+    private static final Map<Handler, TWUtil> OWNER = new HashMap<>();
+    /** The sound processor (PT2313): one byte a parameter. Off = the unit does not answer to it. */
+    public static final byte[] SOUND = new byte[40];
+    public static volatile boolean sound = true;
+    static {
+        SOUND[0] = 5; // rock
+        SOUND[6] = SOUND[7] = 9;
+        for (int i = 11; i < 23; i++) SOUND[i] = (byte) (i < 15 ? 9 : i < 19 ? 7 : 6);
+    }
+    /** Backlight by day and by night, in percent. */
+    public static int day = 80, night = 30;
+
     private final int module;
+    private short[] ids = {};
     private boolean isOpen;
 
     public TWUtil() { this(0); }
@@ -45,6 +59,7 @@ public class TWUtil {
             if (!MAX_OPEN.containsKey(module) || MAX_OPEN.get(module) < n) MAX_OPEN.put(module, n);
         }
         isOpen = true;
+        this.ids = ids;
         return 0;
     }
 
@@ -56,20 +71,32 @@ public class TWUtil {
         if (!isOpen) return;
         isOpen = false;
         synchronized (OPEN) { OPEN.put(module, OPEN.get(module) - 1); }
+        synchronized (HANDLERS) {
+            List<Handler> l = HANDLERS.get(module);
+            if (l != null) for (int i = l.size() - 1; i >= 0; i--) if (OWNER.get(l.get(i)) == this) l.remove(i);
+        }
     }
 
     public void addHandler(String name, Handler h) {
         synchronized (HANDLERS) {
             if (!HANDLERS.containsKey(module)) HANDLERS.put(module, new ArrayList<Handler>());
             HANDLERS.get(module).add(h);
+            OWNER.put(h, this);
         }
     }
 
     public static void send(int module, int what, int a1, int a2, Object obj) {
         synchronized (HANDLERS) {
             List<Handler> l = HANDLERS.get(module);
-            if (l != null) for (Handler h : l) h.sendMessage(Message.obtain(h, what, a1, a2, obj));
+            if (l != null) for (Handler h : l) if (OWNER.get(h).takes(what)) h.sendMessage(Message.obtain(h, what, a1, a2, obj));
         }
+    }
+
+    private boolean takes(int what) {
+        if (!isOpen) return false;
+        if (module != 0) return true;
+        for (short id : ids) if ((id & 0xFFFF) == (what & 0xFFFF)) return true;
+        return false;
     }
 
     public static void frame(int nr, int... b) {
@@ -91,10 +118,18 @@ public class TWUtil {
         }
         WRITES.add(sb.toString());
         Log.i("FAKE_TW", "write " + sb);
-        if (module == 0) car(what, a1, o);
+        if (module == 0 && (what == 257 || what == 266)) sound(what, a1, a2);
+        else if (module == 0) car(what, a1, o);
         else if (module == 1) radio(what, a1, a2);
         else if (module == 8) bluetooth(what, a1);
         return 0;
+    }
+
+    private static void sound(int what, int a1, int a2) {
+        if (!sound) return;
+        if (what == 266) send(0, 266, 0, 0, "T13.1.1-300-114-A6939D-2");
+        else if (a1 == 255) send(0, 257, 0, 0, SOUND.clone());
+        else SOUND[a1] = (byte) a2;
     }
 
     private static void car(int what, int a1, Object o) {
@@ -123,7 +158,11 @@ public class TWUtil {
     }
 
     private static void radio(int what, int a1, int a2) {
-        if (what == 769) send(1, 769, source, 0, null);
+        if (what == 516) {
+            if (a1 == 0) day = a2;
+            else if (a1 == 1) night = a2;
+            send(1, 516, 0, day | night << 8, null);
+        } else if (what == 769) send(1, 769, source, 0, null);
         else if (what == 40448) source(a1);
         else if (what == 40465 && a1 == 192 && a2 == 129) source(3);
         else if (what == 1025 && a1 == 255) {
