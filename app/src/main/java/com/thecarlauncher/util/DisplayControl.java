@@ -1,27 +1,19 @@
 package com.thecarlauncher.util;
 
-import android.app.Activity;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
-import android.net.Uri;
-import android.os.Build;
-import android.provider.Settings;
 import android.view.View;
-import android.view.WindowManager;
 
 /**
- * Screen brightness and colour profiles.
- * Brightness is the unit's own (Android's system brightness), which needs "Modify system settings"
- * for the launcher; until that is allowed it applies while the launcher is on screen.
+ * Colour profiles; the brightness is in {@link ScreenDim}.
  * Colour profiles (saturation, contrast, warmth) colour the launcher's picture; changing the
  * colours of other apps needs system rights an ordinary app does not have.
  */
 public final class DisplayControl {
     public static final String P_SAT = "disp_saturation", P_CONTRAST = "disp_contrast", P_WARMTH = "disp_warmth",
-            P_PROFILE = "disp_profile", P_WINDOW_BRIGHTNESS = "disp_window_brightness";
+            P_PROFILE = "disp_profile";
 
     /** name sr, name en, saturation %, contrast %, warmth (-5..5). */
     public static final Object[][] PROFILES = {
@@ -34,72 +26,6 @@ public final class DisplayControl {
     };
 
     private DisplayControl() {}
-
-    public static boolean canWrite(Context c) {
-        return Build.VERSION.SDK_INT < 23 || Settings.System.canWrite(c);
-    }
-
-    public static void requestWrite(Context c) {
-        if (Build.VERSION.SDK_INT < 23) return;
-        Intent i = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + c.getPackageName()));
-        if (!Ui.start(c, i)) Ui.start(c, new Intent(Settings.ACTION_DISPLAY_SETTINGS));
-    }
-
-    /** Brightness 0..100 %. */
-    public static int brightness(Context c) {
-        int w = Prefs.integer(c, P_WINDOW_BRIGHTNESS, -1);
-        if (!canWrite(c) && w >= 0) return w;
-        try {
-            int v = Settings.System.getInt(c.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS);
-            return Math.round(v * 100f / 255f);
-        } catch (Exception e) {
-            return w >= 0 ? w : 70;
-        }
-    }
-
-    public static boolean autoBrightness(Context c) {
-        try {
-            return Settings.System.getInt(c.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE)
-                    == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    /** Sets the unit's brightness (or the launcher window's, without the permission). */
-    public static void setBrightness(Activity a, int pct) {
-        pct = Math.max(5, Math.min(100, pct));
-        if (canWrite(a)) {
-            try {
-                Settings.System.putInt(a.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE,
-                        Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
-                Settings.System.putInt(a.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, Math.round(pct * 255f / 100f));
-                Prefs.put(a, P_WINDOW_BRIGHTNESS, -1);
-                applyWindow(a);
-                return;
-            } catch (Exception ignored) {
-            }
-        }
-        Prefs.put(a, P_WINDOW_BRIGHTNESS, pct);
-        applyWindow(a);
-    }
-
-    public static void setAuto(Context c, boolean on) {
-        if (!canWrite(c)) return;
-        try {
-            Settings.System.putInt(c.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE,
-                    on ? Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC : Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
-        } catch (Exception ignored) {
-        }
-    }
-
-    /** Window-only brightness (used until system brightness may be changed). */
-    public static void applyWindow(Activity a) {
-        int w = Prefs.integer(a, P_WINDOW_BRIGHTNESS, -1);
-        WindowManager.LayoutParams lp = a.getWindow().getAttributes();
-        lp.screenBrightness = w >= 0 && !canWrite(a) ? w / 100f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
-        a.getWindow().setAttributes(lp);
-    }
 
     public static int saturation(Context c) { return Prefs.integer(c, P_SAT, 100); }
 

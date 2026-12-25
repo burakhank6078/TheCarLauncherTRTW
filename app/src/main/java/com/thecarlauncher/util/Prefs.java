@@ -48,6 +48,8 @@ public final class Prefs {
     public static final String AMBIENT_AUTO_DELAY = "ambient_auto_delay";
     /** Share of the strip's own level while the headlights are on / off, in percent; 0 = do not touch. */
     public static final String AMBIENT_AUTO_NIGHT = "ambient_auto_night", AMBIENT_AUTO_DAY = "ambient_auto_day";
+    /** Zones of the strip that follow the headlights: 0 both, 1 or 2 only that one. The ignition switches both off. */
+    public static final String AMBIENT_AUTO_ZONES = "ambient_auto_zones";
     public static final String SHOT_HIDE_STREET = "screenshot_hide_street";
     public static final String RADIO_PKG = "radio_pkg";
     public static final String RADIO_INTERNAL = "radio_internal";
@@ -83,8 +85,7 @@ public final class Prefs {
     public static final String CANBUS_LOCK = "canbus_lock";
     /** Banner for an open door or an unfastened driver belt while the car moves (default on). */
     public static final String CAR_WARNING = "car_warning";
-    /** Switch the car's start-stop off after every engine start (default off; needs the car data and the commands). */
-    public static final String START_STOP_OFF = "start_stop_off";
+
     /** The map follows the headlights: night style while they are on, day style while they are off (default off). */
     public static final String AUTO_NIGHT = "auto_night_map";
     /** Record trips (distance, time, consumption) from the GPS speed, also while another app is in front (default on). */

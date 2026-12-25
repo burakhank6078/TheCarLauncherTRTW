@@ -48,9 +48,10 @@ public class AmbientBleTest {
     @Test
     public void oneColourAndOneLevelGoAsTheWholeStripForm() {
         java.util.List<byte[]> m = AmbientBle.messages(0xFFFF0000, 0xFFFF0000, 40, 40, true);
-        assertEquals(2, m.size());
+        assertEquals(3, m.size());
         assertArrayEquals(AmbientBle.pack((byte) 0x8D, (byte) 1, (byte) 8, (byte) 255, (byte) 0, (byte) 0, (byte) 255, (byte) 0, (byte) 0), m.get(0));
         assertArrayEquals(AmbientBle.pack((byte) 0x8D, (byte) 0, (byte) 0x48, (byte) 40, (byte) 40), m.get(1));
+        assertArrayEquals(AmbientBle.pack((byte) 0x8D, (byte) 0, (byte) 0x40, (byte) 40, (byte) 40), m.get(2));
     }
 
     @Test
@@ -58,7 +59,18 @@ public class AmbientBleTest {
         // as the LAMP&FRGN app sends them: colours type 00, brightness 40 (lamp on, no uniform bit)
         java.util.List<byte[]> m = AmbientBle.messages(0xFFFF0000, 0xFF0000FF, 100, 20, true);
         assertArrayEquals(AmbientBle.pack((byte) 0x8D, (byte) 1, (byte) 0, (byte) 255, (byte) 0, (byte) 0, (byte) 0, (byte) 0, (byte) 255), m.get(0));
-        assertArrayEquals(AmbientBle.pack((byte) 0x8D, (byte) 0, (byte) 0x40, (byte) 100, (byte) 20), m.get(1));
+        assertArrayEquals(AmbientBle.pack((byte) 0x8D, (byte) 0, (byte) 0x48, (byte) 20, (byte) 20), m.get(1));
+        assertArrayEquals(AmbientBle.pack((byte) 0x8D, (byte) 0, (byte) 0x40, (byte) 100, (byte) 20), m.get(2));
+    }
+
+    @Test
+    public void automationPerZone() {
+        assertEquals(40, AmbientBle.zoneShare(100, 40, 1, 0));
+        assertEquals(40, AmbientBle.zoneShare(100, 40, 2, 0));
+        assertEquals(100, AmbientBle.zoneShare(100, 40, 1, 2));
+        assertEquals(40, AmbientBle.zoneShare(100, 40, 2, 2));
+        assertEquals(0, AmbientBle.zoneShare(100, 0, 1, 2)); // ignition off: both go dark
+        assertEquals(70, AmbientBle.zoneShare(70, -1, 1, 0));
     }
 
     @Test

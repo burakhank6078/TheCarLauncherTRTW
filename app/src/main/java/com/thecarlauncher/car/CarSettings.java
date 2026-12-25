@@ -275,29 +275,12 @@ public final class CarSettings {
             l.add(new Page("Lights", LIGHT_FRAMES, false, buildLightSections()));
             l.add(new Page("Opening and closing", new int[]{100}, false, buildOpeningSections()));
             l.add(new Page("Mirrors and wipers", new int[]{105}, true, buildMirrorSections()));
-            l.add(new Page("Start-stop", new int[]{69}, false, buildStartStopSections()));
             pages = l;
         }
         return pages;
     }
 
     public static Page lightPage() { return pages().get(0); }
-
-    public static Page startStopPage() { return pages().get(3); }
-
-    /**
-     * Automatic engine stop (frame 69 byte 6 bit 4, changed with message 74 key 13), not tried on the car yet. Read from the
-     * factory app's Hiworld / VW MQB build (114) by the android-start-stop project of lleirborras (docs/vendor-profiles.md).
-     */
-    private static List<Section> buildStartStopSections() {
-        Section engine = new Section("Engine", 74);
-        engine.items.add(check("Automatic start-stop", 69, 6, 4, -1, 0, START_STOP_KEY));
-        List<Section> out = new ArrayList<>();
-        out.add(engine);
-        return out;
-    }
-
-    static final int START_STOP_KEY = 13;
 
     /** The settings of the factory app's light page, in its order, grouped under three headings. */
     public static List<Section> lightSections() { return lightPage().sections; }

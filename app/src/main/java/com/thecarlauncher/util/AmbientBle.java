@@ -582,8 +582,14 @@ public final class AmbientBle {
         return Math.max(1, Math.round(level * percent / 100f));
     }
 
+    /** The level of a zone with the automation's share, when that zone follows it (zones: 0 both, 1, 2); dark is for both. */
+    static int zoneShare(int level, int percent, int zone, int zones) {
+        return percent == 0 || zones == 0 || zones == zone ? shared(level, percent) : level;
+    }
+
     private static List<byte[]> messages(Context c) {
-        return messages(zoneColor(c, 1), zoneColor(c, 2), shared(zoneLevel(c, 1), autoPercent), shared(zoneLevel(c, 2), autoPercent),
+        int zones = Prefs.integer(c, Prefs.AMBIENT_AUTO_ZONES, 0);
+        return messages(zoneColor(c, 1), zoneColor(c, 2), zoneShare(zoneLevel(c, 1), autoPercent, 1, zones), zoneShare(zoneLevel(c, 2), autoPercent, 2, zones),
                 Prefs.bool(c, Prefs.AMBIENT_VIVID, true));
     }
 
@@ -609,16 +615,20 @@ public final class AmbientBle {
     }
 
     /**
-     * The messages that set the strip: the colour and the level. Equal colours (or levels) go as one value for the whole
-     * strip, different ones as the app's two-zone form (type 0x00 in place of 0x08 for colours, 0x40 in place of 0x48 for
-     * the level, which also carries the lamp-on bit). Both forms as the LAMP&FRGN app sends them.
+     * The messages that set the strip: the colour, then the levels. Equal colours go as one value for the whole strip,
+     * different ones as the app's two-zone form (type 0x00 in place of 0x08).
+     *
+     * The level is sent in both of the app's forms, always: on the car 0x48 changed only Zone 2 (equal levels, headlight
+     * automation) and 0x40 did not change Zone 2 (levels apart), so each form reaches one zone. 0x48 therefore carries the
+     * level of Zone 2, and 0x40 follows with both; a strip that takes 0x48 for the whole and 0x40 for both zones ends up right too.
      */
     static List<byte[]> messages(int color1, int color2, int level1, int level2, boolean vivid) {
         List<byte[]> out = new ArrayList<>();
         int a = ledColor(color1, vivid), b = ledColor(color2, vivid);
         out.add(pack((byte) 0x8D, (byte) 1, (byte) (a == b ? 8 : 0),
                 (byte) (a >> 16), (byte) (a >> 8), (byte) a, (byte) (b >> 16), (byte) (b >> 8), (byte) b));
-        out.add(pack((byte) 0x8D, (byte) 0, (byte) (level1 == level2 ? 0x48 : 0x40), (byte) level1, (byte) level2));
+        out.add(pack((byte) 0x8D, (byte) 0, (byte) 0x48, (byte) level2, (byte) level2));
+        out.add(pack((byte) 0x8D, (byte) 0, (byte) 0x40, (byte) level1, (byte) level2));
         return out;
     }
 

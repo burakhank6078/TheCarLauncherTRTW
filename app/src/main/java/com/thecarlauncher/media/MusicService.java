@@ -114,15 +114,14 @@ public class MusicService extends Service implements MediaPlayer.OnPreparedListe
             @Override public void onPlay() { if (!radio()) play(); }
             @Override public void onPause() { if (radio()) RadioController.get(MusicService.this).stop(); else pause(); }
             @Override public void onStop() { if (radio()) RadioController.get(MusicService.this).stop(); else pause(); }
-            @Override public void onSkipToNext() { if (radio()) RadioController.get(MusicService.this).seekUp(); else next(); }
-            @Override public void onSkipToPrevious() { if (radio()) RadioController.get(MusicService.this).seekDown(); else previous(); }
+            @Override public void onSkipToNext() { if (radio()) RadioController.get(MusicService.this).seekUp(); else if (mediaKey()) next(); }
+            @Override public void onSkipToPrevious() { if (radio()) RadioController.get(MusicService.this).seekDown(); else if (mediaKey()) previous(); }
             @Override public void onSeekTo(long pos) { seekTo((int) pos); }
         });
         Intent open = new Intent(this, LauncherActivity.class).putExtra(LauncherActivity.EXTRA_SCREEN, "media");
         session.setSessionActivity(PendingIntent.getActivity(this, 1, open, pendingFlags()));
         MediaHub.get(this).setOwnSession(session.getSessionToken());
         Tone.get(this).attach(player.getAudioSessionId());
-        Hall.get(this).attach(player.getAudioSessionId());
         updateState();
 
         restoreState();
@@ -146,7 +145,6 @@ public class MusicService extends Service implements MediaPlayer.OnPreparedListe
         saveState();
         main.removeCallbacksAndMessages(null);
         audio.abandonAudioFocus(this);
-        Hall.get(this).detach(player.getAudioSessionId());
         Tone.get(this).detach(player.getAudioSessionId());
         player.release();
         session.release();
@@ -391,6 +389,32 @@ public class MusicService extends Service implements MediaPlayer.OnPreparedListe
         return true;
     }
 
+    private long mediaKeyAt = -10000, fallbackAt = -10000;
+
+    /** A skip that came as a media key; false when the steering key message was already used for it. */
+    private boolean mediaKey() {
+        mediaKeyAt = SystemClock.elapsedRealtime();
+        return mediaKeyAt - fallbackAt > 800;
+    }
+
+    /** The steering key message of that moment, for when no media key came with it; true when it was used. */
+    boolean steeringFallback(boolean next, long at) {
+        if (mediaKeyAt > at - 400) return false;
+        fallbackAt = SystemClock.elapsedRealtime();
+        if (next) next();
+        else previous();
+        return true;
+    }
+
+    /** A "speak louder than the music" that is never taken back must not leave the music quiet for good. */
+    private static final long DUCK_MS = 20000;
+    private final Runnable unduck = new Runnable() {
+        @Override
+        public void run() {
+            if (prepared) player.setVolume(1f, 1f);
+        }
+    };
+
     private boolean radio() {
         return RadioController.get(this).isActive();
     }
@@ -434,7 +458,11 @@ public class MusicService extends Service implements MediaPlayer.OnPreparedListe
                 }
                 break;
             case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
-                if (isPlaying()) player.setVolume(0.25f, 0.25f);
+                if (isPlaying()) {
+                    player.setVolume(0.25f, 0.25f);
+                    main.removeCallbacks(unduck);
+                    main.postDelayed(unduck, DUCK_MS);
+                }
                 break;
             case AudioManager.AUDIOFOCUS_GAIN:
                 if (prepared) player.setVolume(1f, 1f);

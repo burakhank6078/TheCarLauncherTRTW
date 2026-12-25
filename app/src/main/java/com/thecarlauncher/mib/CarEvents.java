@@ -124,6 +124,7 @@ public final class CarEvents {
         VehicleState vs = VehicleState.get();
         int ign = vs.ignition();
         com.thecarlauncher.util.AmbientAuto.get().step(c, now); // the strip follows the ignition and the headlights, if asked to
+        com.thecarlauncher.util.ScreenDim.step(c); // the brightness for the headlights on or off
         boolean events = Prefs.bool(c, Prefs.CAR_EVENTS, true);
         CarEventsLogic.Event e = logic.step(now, ign, vs.voltage(), kmh, vs.engineRunning());
         switch (e) {

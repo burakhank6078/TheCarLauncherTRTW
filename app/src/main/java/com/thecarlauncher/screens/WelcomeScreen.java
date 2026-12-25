@@ -548,29 +548,18 @@ public class WelcomeScreen extends Screen implements RadioController.Listener, M
     private void renderScreen() {
         heading.setText(s("Ekran", "Screen"));
         final android.app.Activity a = act;
-        stepper(s("Osvetljenost", "Brightness"), com.thecarlauncher.util.DisplayControl.brightness(act) + " %", new Runnable() {
+        final boolean lit = com.thecarlauncher.util.ScreenDim.lightsOn(); // the value in use now
+        stepper(s("Osvetljenost", "Brightness"), com.thecarlauncher.util.ScreenDim.get(act, lit) + " %", new Runnable() {
             public void run() {
-                com.thecarlauncher.util.DisplayControl.setBrightness(a, com.thecarlauncher.util.DisplayControl.brightness(a) - 10);
+                com.thecarlauncher.util.ScreenDim.set(a, lit, com.thecarlauncher.util.ScreenDim.get(a, lit) - 10);
                 render();
             }
         }, new Runnable() {
             public void run() {
-                com.thecarlauncher.util.DisplayControl.setBrightness(a, com.thecarlauncher.util.DisplayControl.brightness(a) + 10);
+                com.thecarlauncher.util.ScreenDim.set(a, lit, com.thecarlauncher.util.ScreenDim.get(a, lit) + 10);
                 render();
             }
         });
-        if (!com.thecarlauncher.util.DisplayControl.canWrite(act)) {
-            button(s("Dozvoli menjanje osvetljenosti sistema", "Allow changing the system brightness"), new Runnable() {
-                public void run() { com.thecarlauncher.util.DisplayControl.requestWrite(act); }
-            });
-        } else {
-            checkRow(s("Automatska osvetljenost", "Automatic brightness"), com.thecarlauncher.util.DisplayControl.autoBrightness(act), new Runnable() {
-                public void run() {
-                    com.thecarlauncher.util.DisplayControl.setAuto(act, !com.thecarlauncher.util.DisplayControl.autoBrightness(act));
-                    render();
-                }
-            });
-        }
         checkRow(s("Pun ekran (sakrij Android trake)", "Full screen (hide Android bars)"), Prefs.bool(act, Prefs.IMMERSIVE, false), new Runnable() {
             public void run() {
                 Prefs.put(act, Prefs.IMMERSIVE, !Prefs.bool(act, Prefs.IMMERSIVE, false));

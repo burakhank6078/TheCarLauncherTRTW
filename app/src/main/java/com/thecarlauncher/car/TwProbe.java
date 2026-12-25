@@ -495,13 +495,6 @@ public final class TwProbe {
         return false;
     }
 
-    /** Start-stop off or on. Its message (74) also carries parking and driver assistance settings, so only this one key passes. */
-    static boolean startStopCommand(int what, int arg1, Object obj) {
-        if (what != 0x501 || arg1 != 74 || !(obj instanceof byte[])) return false;
-        byte[] b = (byte[]) obj;
-        return b.length == 2 && b[0] == CarSettings.START_STOP_KEY && (b[1] == 0 || b[1] == 1);
-    }
-
     /**
      * Sends one message over TWUtil, the same call the unit's own apps make (tyre pressure reset,
      * Bluetooth keys). Only while "Allow sending commands to the unit" is on in Setup > Vehicle.
@@ -516,8 +509,7 @@ public final class TwProbe {
             writeError = "commands are not allowed";
             return false;
         }
-        if (com.thecarlauncher.util.Prefs.bool(appCtx, com.thecarlauncher.util.Prefs.CANBUS_LOCK, true) && !knownCommand(what, arg1)
-                && !startStopCommand(what, arg1, obj)) {
+        if (com.thecarlauncher.util.Prefs.bool(appCtx, com.thecarlauncher.util.Prefs.CANBUS_LOCK, true) && !knownCommand(what, arg1)) {
             // nothing outside the list of messages this launcher is known to send goes to the car box (a clock setting included)
             writeError = "not a known command (blocked)";
             com.thecarlauncher.util.AppLog.d(appCtx, "CAN", String.format(Locale.US, "blocked write 0x%X %d/%d", what, arg1, arg2));
@@ -649,7 +641,15 @@ public final class TwProbe {
             obj = " " + (plain ? (s.length() > cut ? s.substring(0, cut) : s) : shape(s));
         }
         // The unit's own key message (0x201, arg1 1 = down, arg2 = its key code): the standby key may be one of them.
-        if (m.what == 0x201 && m.arg1 == 1 && appCtx != null) com.thecarlauncher.util.StandbyKey.onTwKey(appCtx, m.arg2);
+        if (m.what == 0x201 && m.arg1 == 1 && appCtx != null) {
+            com.thecarlauncher.util.StandbyKey.onTwKey(appCtx, m.arg2);
+            final Context keyCtx = appCtx;
+            final int code = m.arg2;
+            new Handler(Looper.getMainLooper()).post(new Runnable() {
+                @Override
+                public void run() { com.thecarlauncher.media.MediaHub.get(keyCtx).steeringKey(code); }
+            });
+        }
         // Golf 7 trip frames (19 since start, 20 long-term, 21 since refuelling) feed the trip pages.
         // The car's own service reminder (frame 30), when it was asked for (Vehicle > Service).
         if (m.what == 0x501 && m.arg1 == 30 && m.obj instanceof byte[]) ServiceData.get().decodeFrame((byte[]) m.obj);

@@ -278,7 +278,7 @@ public final class MediaHub {
             }
         }
         for (MediaController mc : controllers.values()) {
-            if (isPlaying(mc)) {
+            if (isPlaying(mc) && !ownKeepsSource(packageOf(mc))) {
                 setActive(mc);
                 break;
             }
@@ -323,7 +323,7 @@ public final class MediaHub {
         MediaController.Callback cb = new MediaController.Callback() {
             @Override
             public void onPlaybackStateChanged(PlaybackState state) {
-                if (state != null && state.getState() == PlaybackState.STATE_PLAYING) setActive(mc);
+                if (state != null && state.getState() == PlaybackState.STATE_PLAYING && !ownKeepsSource(pkg)) setActive(mc);
                 notifyChanged();
             }
 
@@ -355,6 +355,19 @@ public final class MediaHub {
                 mc.getTransportControls().play();
             }
         }
+    }
+
+    private long ownChosenAt = -OWN_CHOSEN_MS;
+    private static final long OWN_CHOSEN_MS = 4000;
+
+    /**
+     * The launcher's own player was just chosen, or plays: a phone that still says "playing" must not take the source back.
+     * When the phone really starts, its app takes the audio focus, the own player pauses and the next report counts.
+     */
+    private boolean ownKeepsSource(String pkg) {
+        if (btSelected || !bt.isBluetoothPackage(pkg)) return false;
+        MusicService own = MusicService.get();
+        return SystemClock.elapsedRealtime() - ownChosenAt < OWN_CHOSEN_MS || own != null && own.isPlaying();
     }
 
     private void remove(String pkg) {
@@ -489,7 +502,6 @@ public final class MediaHub {
             return;
         }
         if (isRadio()) radio().stop();
-        if (btSelected && !BLUETOOTH.equals(key)) leaveCarBluetooth();
         // Leaving Bluetooth: give the MCU audio switch back to Android media.
         if (btSelected && !BLUETOOTH.equals(key) && btRouted) {
             radio().routeChannel(4);
@@ -505,7 +517,10 @@ public final class MediaHub {
         }
         MediaController mc = controllers.get(key);
         if (mc == null) return;
-        if (btSelected && !bt.isBluetoothPackage(key)) pauseBluetooth();
+        if (btSelected && !bt.isBluetoothPackage(key)) {
+            pauseBluetooth();
+            leaveCarBluetooth(); // after the pause, which makes Bluetooth the source once more
+        }
         setActive(mc);
         notifyChanged();
     }
@@ -610,6 +625,7 @@ public final class MediaHub {
 
     /** Our own player (USB / flash) becomes the source: radio and Bluetooth stop. */
     public void selectOwn() {
+        ownChosenAt = SystemClock.elapsedRealtime();
         if (isRadio()) radio().stop();
         if (btSelected) {
             main.removeCallbacks(playBluetooth);
@@ -650,6 +666,11 @@ public final class MediaHub {
             return;
         }
         MediaController mc = btController();
+        // The TW Bluetooth app's session takes no commands: its key pauses it, and only while it says that it plays.
+        if (mc != null && isPlaying(mc) && twBt(TW_PLAY_PAUSE)) {
+            btPlaying = false;
+            return;
+        }
         if (mc != null) mc.getTransportControls().pause();
         else bt.sendKey(KeyEvent.KEYCODE_MEDIA_PAUSE);
         btPlaying = false;
@@ -1177,6 +1198,24 @@ public final class MediaHub {
             log("-> session skipToPrevious on " + packageOf(active) + actions(active));
             active.getTransportControls().skipToPrevious();
         }
+    }
+
+    /**
+     * The unit's own message for the steering wheel's next / previous key (0x201). Android's media key usually comes with it
+     * and drives the launcher's player; when it does not, the player is told from here. Bluetooth and radio get the message
+     * from the unit themselves. Called on the main thread.
+     */
+    public void steeringKey(final int code) {
+        if (code != TW_NEXT && code != TW_PREVIOUS) return;
+        final long at = SystemClock.elapsedRealtime();
+        main.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                MusicService own = MusicService.get();
+                if (own == null || !own.isPlaying() || isRadio() || !isOwn()) return;
+                if (own.steeringFallback(code == TW_NEXT, at)) log("steering key " + code + ": no media key came, sent to the player");
+            }
+        }, 600);
     }
 
     /** Opens the app behind the current source. */

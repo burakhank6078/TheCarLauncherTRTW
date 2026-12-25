@@ -46,7 +46,29 @@ public final class TwService implements UnitBackend {
         return bt;
     }
 
-    public boolean hasOwnBluetooth() { return module() != null; }
+    /** The phones (search, pairing, connecting) go through the unit's Bluetooth module. */
+    public boolean hasPhoneModule() { return module() != null; }
+
+    /**
+     * True when the music goes through the module too. Not while the factory Bluetooth app is there: it owns the module's
+     * music and the unit's sound, and its own keys and media session work. On the car the module's "previous" (20, 3) and the
+     * "Bluetooth is the source" message (40465, 192, 8) sent past that app left the unit without music, USB included.
+     */
+    public boolean hasOwnBluetooth() { return !factoryBluetooth() && module() != null; }
+
+    private Boolean factoryBt;
+
+    private synchronized boolean factoryBluetooth() {
+        if (factoryBt == null) {
+            try {
+                app.getPackageManager().getPackageInfo(btPackage(), 0);
+                factoryBt = true;
+            } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+                factoryBt = false;
+            }
+        }
+        return factoryBt;
+    }
 
     private TwService(Context c) {
         app = c;

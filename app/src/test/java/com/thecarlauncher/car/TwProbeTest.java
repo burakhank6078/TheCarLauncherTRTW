@@ -89,11 +89,7 @@ public class TwProbeTest {
         assertTrue(TwProbe.knownCommand(0x501, 111));  // opening and closing
         assertTrue(TwProbe.knownCommand(0x501, 75));   // tyre reset
         assertTrue(TwProbe.knownCommand(0x201, 1));    // Bluetooth keys
-        assertFalse(TwProbe.knownCommand(0x501, 74));  // parking and assistance settings, apart from the start-stop key
-        assertTrue(TwProbe.startStopCommand(0x501, 74, new byte[]{13, 0}));
-        assertFalse(TwProbe.startStopCommand(0x501, 74, new byte[]{12, 0}));
-        assertFalse(TwProbe.startStopCommand(0x501, 74, null));
-        assertFalse(TwProbe.startStopCommand(0x501, 76, new byte[]{13, 0}));
+        assertFalse(TwProbe.knownCommand(0x501, 74));  // parking and assistance settings
         assertFalse(TwProbe.knownCommand(0x501, 194)); // the car's clock frame is only ever read
         assertFalse(TwProbe.knownCommand(0x501, 202)); // units: not sent yet
         assertFalse(TwProbe.knownCommand(0x501, 0));

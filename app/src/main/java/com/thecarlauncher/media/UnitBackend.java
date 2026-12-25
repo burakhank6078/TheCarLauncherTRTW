@@ -104,7 +104,7 @@ public interface UnitBackend {
         /** The unit backend when it also runs the phone link; null when Android's Bluetooth does. */
         public static UnitBackend bt(Context c) {
             UnitBackend u = of(c);
-            if (u instanceof TwService) return ((TwService) u).hasOwnBluetooth() ? u : null;
+            if (u instanceof TwService) return ((TwService) u).hasPhoneModule() ? u : null;
             return u instanceof HcnService ? null : u;
         }
 

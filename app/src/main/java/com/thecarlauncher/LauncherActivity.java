@@ -849,9 +849,9 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
     /** Rebuilds the UI after language / map / full-screen changes. */
     private View rootView;
 
-    /** Brightness (window part) and the colour profile over the whole launcher. */
+    /** Brightness and the colour profile over the whole launcher. */
     public void applyDisplay() {
-        com.thecarlauncher.util.DisplayControl.applyWindow(this);
+        com.thecarlauncher.util.ScreenDim.attach(this);
         if (rootView != null) com.thecarlauncher.util.DisplayControl.applyColors(rootView);
     }
 

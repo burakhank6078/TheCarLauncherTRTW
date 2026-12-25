@@ -13,6 +13,41 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 
 ---
 
+## 25 Aralık 2026 – v2.2
+**v2.2: araç testinde bulunan hatalar**
+
+Kod derlendi ve birim testlerinden geçti; düzeltmeler **araçta henüz denenmedi**.
+
+**Düzeltilenler**
+- **Bluetooth müzik ve USB'de sesin kesilmesi:** v2'den beri müzik tuşları ünitenin Bluetooth modülüne doğrudan gidiyor ve ses kaynağı
+  da oradan değiştiriliyordu. Fabrika Bluetooth uygulaması varken müzik artık yeniden onun üzerinden yürür; v2 öncesindeki yol budur.
+  Telefon arama ve eşleştirme launcher'da kalır. USB seçilince telefon duraklatılır ve kaynağı geri alamaz.
+- **Kısılan ses:** başka bir uygulama sesi kısıp geri vermezse launcher'ın kendi müziği 20 saniye sonra eski seviyesine döner.
+- **Direksiyon sonraki / önceki (USB müzik):** ünitenin tuş mesajı gelip Android'in medya tuşu gelmezse şarkıyı launcher değiştirir. OBD
+  verisi açık olmalı. Bluetooth'ta tuşu fabrika uygulaması işler.
+- **Ambiyans şeridi:** iki parlaklık komutu artık birlikte gönderilir. Araçtaki davranışa göre her komut tek bölgeye ulaşıyordu; bölge 1 bu
+  yüzden farları izlemiyor, bölge 2 elle ayarlanamıyordu.
+- **Ekran parlaklığı:** ünite Android'in parlaklık ayarını dikkate almıyor. Launcher artık görüntüyü kendisi karartır. %100 ünitenin kendi
+  parlaklığıdır, daha parlak olmaz.
+
+**Yenilikler ve değişenler**
+- **Farlar açık ve kapalıyken ayrı parlaklık** (Ayarlar → Ekran); otomatik parlaklık satırı kalktı. Diğer uygulamaların da kararması için
+  "Diğer uygulamaların üzerinde göster" izni gerekir. Geri görüş kamerası da kararabilir; en düşük değer bu yüzden %20'dir.
+- **Farları izleyen bölgeler** (Ayarlar → Ambiyans şeridi): iki bölge, yalnızca 1 ya da yalnızca 2.
+- **Ayarlar** başlıksız tek liste ve ana projedeki MIB sırasında; bu fork'un sayfaları en altta.
+- Medyada **albüm adı** gösterilmez.
+
+**Kaldırılanlar:** Start-Stop ve konser salonu efekti.
+
+**English**
+- Bluetooth music goes through the factory Bluetooth app again, as before v2: the direct route left the car without music, USB included.
+- Both strip brightness commands are always sent, since each reached only one zone; choose which zones follow the headlights.
+- Screen brightness darkens the picture itself, with separate values for the headlights on and off.
+- Setup is one plain list in the original order; the album name, start-stop and the concert hall effect are gone.
+- Steering wheel next / previous falls back to the unit's own key message for USB music. **Not tried in the car yet.**
+
+---
+
 ## 23 Aralık 2026 – v2.1 (deneme)
 **Start-Stop'u ekrandan ve otomatik kapatma: araçta henüz denenmedi**
 

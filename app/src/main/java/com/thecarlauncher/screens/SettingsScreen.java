@@ -28,6 +28,7 @@ import com.thecarlauncher.mib.MibMenu;
 import com.thecarlauncher.nav.NavHelper;
 import com.thecarlauncher.radio.RadioController;
 import com.thecarlauncher.util.DisplayControl;
+import com.thecarlauncher.util.ScreenDim;
 import com.thecarlauncher.util.HotspotControl;
 import com.thecarlauncher.util.Prefs;
 import com.thecarlauncher.util.WifiControl;
@@ -292,25 +293,8 @@ public class SettingsScreen extends Screen {
 
     // ---- Pages -------------------------------------------------------------------------------
 
-    /**
-     * One list with the MIB section headings (Appearance, Sound and media, Navigation and vehicle, Connections, System),
-     * so everything is on one page again and nothing needs a step more; the headings keep the long list readable.
-     */
+    /** One plain list in the MIB's own order; the pages the MIB does not have come after it, at the bottom. */
     private void buildRoot() {
-        section(s("Izgled", "Appearance"));
-        buildAppearance();
-        section(s("Zvuk i mediji", "Sound and media"));
-        buildSoundGroup();
-        section(s("Navigacija i vozilo", "Navigation and vehicle"));
-        buildDrivingGroup();
-        section(s("Veze", "Connections"));
-        buildConnections();
-        section(s("Sistem", "System"));
-        buildSystemGroup();
-        sub(s("Snimanje dijagnostike", "Diagnostic recording"), new Page() { public void build() { buildRecording(); } });
-    }
-
-    private void buildAppearance() {
         sub(s("Ekran", "Screen"), new Page() { public void build() { buildDisplay(); } });
         LinearLayout amb = sub(s("Ambijentalno osvetljenje", "Ambient lighting"), new Page() { public void build() { buildAmbient(); } });
         // The factory-style page with the interior picture and colour slider replaces the list.
@@ -320,14 +304,11 @@ public class SettingsScreen extends Screen {
                 act.show(LauncherActivity.AMBIENT, true);
             }
         });
-        sub(ambientBleTitle(), new Page() { public void build() { buildAmbientBle(); } });
+        sub(s("Vreme i datum", "Time and date"), new Page() { public void build() { buildTime(); } });
         LinearLayout lang = sub(Mib.isTr(act) ? "Dil/Language" : s("Jezik/Language", "Language/Jezik"), new Page() { public void build() { buildLanguage(); } });
         addLeading(lang, flag());
         sub(s("Jedinice", "Units"), new Page() { public void build() { buildUnits(); } });
-        sub(s("Vreme i datum", "Time and date"), new Page() { public void build() { buildTime(); } });
-    }
-
-    private void buildSoundGroup() {
+        sub(s("Navigacija", "Navigation"), new Page() { public void build() { buildNav(); } });
         LinearLayout sound = sub(s("Zvuk", "Sound"), new Page() { public void build() { buildMedia(); } });
         sound.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -335,32 +316,27 @@ public class SettingsScreen extends Screen {
                 act.show(LauncherActivity.SOUND, true);
             }
         });
-        sub(s("Koncertna sala", "Concert hall"), new Page() { public void build() { buildHall(); } });
         sub(s("Mediji", "Media"), new Page() { public void build() { buildMedia(); } });
         sub("Radio", new Page() { public void build() { buildRadio(); } });
         sub("Bluetooth audio", new Page() { public void build() { buildBluetooth(); } });
+        sub("App-Connect", new Page() { public void build() { buildAppConnect(); } });
         sub(s("Telefon i radio", "Phone and radio"), new Page() { public void build() { buildPhoneRadio(); } });
-    }
-
-    /** The concert hall effect of the launcher's own player: four steps, off first. */
-    private void buildHall() {
-        final com.thecarlauncher.media.Hall hall = com.thecarlauncher.media.Hall.get(act);
-        String state = hall.state();
-        info(s("Stanje", "Status"), "active".equals(state) ? s("Aktivno na plejeru", "Active on the player")
-                : "unsupported".equals(state) ? s("Jedinica ne prihvata efekat", "This unit does not accept the effect")
-                : s("Čeka muziku (počinje kad launcher pusti pesmu)", "Waiting for music (starts when the launcher plays a song)"));
-        String[][] steps = {{"Isključeno", "Off"}, {"Blago", "Light"}, {"Srednje", "Medium"}, {"Koncertna sala", "Concert hall"}};
-        for (int i = 0; i < steps.length; i++) {
-            final int level = i;
-            choice(s(steps[i][0], steps[i][1]), hall.level() == i, new Runnable() {
-                public void run() {
-                    hall.set(level);
-                    refreshKeep();
-                }
-            });
-        }
-        note(s("Zvuk sale (jeka sale i šire stereo): radi samo za muziku koju launcher pušta sam (USB i lokalne datoteke). Bluetooth muzika i radio idu do zvučnika drugim putem, preko čipa jedinice, gde Android efekti ne važe; za Bluetooth koristite zvučna podešavanja telefona. Podrazumevano je isključeno: u automobilu jeka može da zamuti zvuk, pa prvo probajte Blago.",
-                "A hall sound (a hall reverb and a wider stereo picture): it only works for what the launcher plays itself (USB and local files). Bluetooth music and the radio reach the speakers by another path, through the unit's chip, where Android effects do not apply; for Bluetooth use the phone's own sound settings. It starts off: in a car a hall can blur the sound, so try Light first."));
+        sub(s("Vozilo", "Vehicle"), new Page() { public void build() { buildVehicle(); } });
+        sub(s("Povezivanje pri pokretanju", "Start-up connections"), new Page() { public void build() { buildStartup(); } });
+        sub("Wi-Fi", new Page() { public void build() { buildWifi(); } });
+        sub(s("Hotspot", "Hotspot"), new Page() { public void build() { buildHotspot(); } });
+        sub(s("Android sistem", "Android system"), new Page() { public void build() { buildAndroid(); } });
+        sub(s("Informacije o sistemu", "System information"), new Page() { public void build() { buildAbout(); } });
+        action(s("Ažuriranje softvera", "Software update"), Updater.isNewer(act, Updater.lastFound())
+                ? s("dostupna ", "available: ") + Updater.lastFound().versionName : null, new Runnable() {
+            public void run() { act.show(LauncherActivity.SOFTWARE, true); }
+        });
+        // This fork's own pages.
+        sub(s("Podešavanja vozila (iz vozila)", "Car's own settings"), new Page() { public void build() { buildCarSettings(); } });
+        sub(ambientBleTitle(), new Page() { public void build() { buildAmbientBle(); } });
+        sub(elmTitle(), new Page() { public void build() { buildElm(); } });
+        sub(s("Rezervna kopija podešavanja", "Settings backup"), new Page() { public void build() { buildBackup(); } });
+        sub(s("Snimanje dijagnostike", "Diagnostic recording"), new Page() { public void build() { buildRecording(); } });
     }
 
     // ---- OBD-II adapter (ELM327 over classic Bluetooth) ----------------------------------------------------
@@ -451,30 +427,6 @@ public class SettingsScreen extends Screen {
                 "Read only: the launcher sends the adapter only its own set-up commands and requests for current values (Mode 01); nothing is written to the car. With the ignition off the link is closed so the adapter does not keep draining the battery. The adapter has to be paired first (the PIN is usually 1234 or 0000); if Android does not ask for a PIN, pair it in the Bluetooth settings. Values the car does not give are not shown."));
     }
 
-    private void buildDrivingGroup() {
-        sub(s("Navigacija", "Navigation"), new Page() { public void build() { buildNav(); } });
-        sub(s("Vozilo", "Vehicle"), new Page() { public void build() { buildVehicle(); } });
-        sub(s("Podešavanja vozila (iz vozila)", "Car's own settings"), new Page() { public void build() { buildCarSettings(); } });
-        sub(elmTitle(), new Page() { public void build() { buildElm(); } });
-    }
-
-    private void buildConnections() {
-        sub(s("Povezivanje pri pokretanju", "Start-up connections"), new Page() { public void build() { buildStartup(); } });
-        sub("Wi-Fi", new Page() { public void build() { buildWifi(); } });
-        sub(s("Hotspot", "Hotspot"), new Page() { public void build() { buildHotspot(); } });
-        sub("App-Connect", new Page() { public void build() { buildAppConnect(); } });
-    }
-
-    private void buildSystemGroup() {
-        sub(s("Rezervna kopija podešavanja", "Settings backup"), new Page() { public void build() { buildBackup(); } });
-        sub(s("Android sistem", "Android system"), new Page() { public void build() { buildAndroid(); } });
-        sub(s("Informacije o sistemu", "System information"), new Page() { public void build() { buildAbout(); } });
-        action(s("Ažuriranje softvera", "Software update"), Updater.isNewer(act, Updater.lastFound())
-                ? s("dostupna ", "available: ") + Updater.lastFound().versionName : null, new Runnable() {
-            public void run() { act.show(LauncherActivity.SOFTWARE, true); }
-        });
-    }
-
     /**
      * The skins found (built in, in the app, on the unit or USB as MibDroid/skins/&lt;name&gt;);
      * choosing one redraws the launcher with its pictures.
@@ -501,24 +453,23 @@ public class SettingsScreen extends Screen {
                 push(s("Skin", "Skin"), new Page() { public void build() { buildSkins(); } });
             }
         });
-        stepper(s("Osvetljenost", "Brightness"), DisplayControl.brightness(act) + " %", new Runnable() {
-            public void run() { DisplayControl.setBrightness(a, DisplayControl.brightness(a) - 10); refreshKeep(); }
-        }, new Runnable() {
-            public void run() { DisplayControl.setBrightness(a, DisplayControl.brightness(a) + 10); refreshKeep(); }
-        });
-        if (!DisplayControl.canWrite(act)) {
-            action(s("Dozvoli menjanje osvetljenosti sistema", "Allow changing the system brightness"),
-                    s("sada važi samo u launcheru", "now only inside the launcher"), new Runnable() {
-                        public void run() { DisplayControl.requestWrite(act); }
-                    });
-        } else {
-            checkRowWithAction(s("Automatska osvetljenost", "Automatic brightness"), DisplayControl.autoBrightness(act), new Runnable() {
-                public void run() {
-                    DisplayControl.setAuto(act, !DisplayControl.autoBrightness(act));
-                    refreshKeep();
-                }
+        // Two values, as the car's own instruments have: the headlights pick the one in use.
+        for (int i = 0; i < 2; i++) {
+            final boolean on = i == 1;
+            String label = on ? s("Osvetljenost, farovi upaljeni", "Brightness, headlights on") : s("Osvetljenost, farovi ugašeni", "Brightness, headlights off");
+            stepper(label, ScreenDim.get(act, on) + " %" + (ScreenDim.lightsOn() == on ? "  •" : ""), new Runnable() {
+                public void run() { ScreenDim.set(a, on, ScreenDim.get(a, on) - 10); refreshKeep(); }
+            }, new Runnable() {
+                public void run() { ScreenDim.set(a, on, ScreenDim.get(a, on) + 10); refreshKeep(); }
             });
         }
+        if (!com.thecarlauncher.util.BringBack.canOverlay(act)) {
+            action(s("Zatamni i druge aplikacije", "Dim the other apps too"), s("traži dozvolu", "needs a permission"), new Runnable() {
+                public void run() { com.thecarlauncher.util.BringBack.requestOverlay(act); }
+            });
+        }
+        note(s("Tačka označava vrednost koja se sada koristi. 100 % je osvetljenost same jedinice; manje od toga zatamnjuje sliku. Za farove su potrebni podaci iz OBD-a.",
+                "The dot marks the value in use now. 100 % is the unit's own backlight; less than that darkens the picture. The headlights need the OBD data."));
         int pi = DisplayControl.profile(act);
         action(s("Profil boja", "Colour profile"), pi < 0 ? s("Sopstveni", "Custom")
                 : s((String) DisplayControl.PROFILES[pi][0], (String) DisplayControl.PROFILES[pi][1]), new Runnable() {
@@ -1802,6 +1753,7 @@ public class SettingsScreen extends Screen {
                     m.add(texts[i], new Runnable() {
                         public void run() {
                             Prefs.put(act, key, value);
+                            com.thecarlauncher.util.AmbientBle.get(act).syncFromPrefs(); // the zones may have changed
                             refreshKeep();
                         }
                     });
@@ -1842,6 +1794,8 @@ public class SettingsScreen extends Screen {
                 autoChoice(s("Ugasi posle", "Switch off after"), Prefs.AMBIENT_AUTO_DELAY, 30, new int[]{0, 30, 60, 180},
                         new String[]{s("Odmah", "Immediately"), "30 s", "1 min", "3 min"});
             }
+            autoChoice(s("Koje zone prate farove", "Zones that follow the headlights"), Prefs.AMBIENT_AUTO_ZONES, 0, new int[]{0, 1, 2},
+                    new String[]{s("Obe zone", "Both zones"), s("Samo zona 1", "Zone 1 only"), s("Samo zona 2", "Zone 2 only")});
             String[] shares = new String[12];
             int[] shareValues = {0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100};
             for (int i = 0; i < shares.length; i++) shares[i] = shareValues[i] == 0 ? s("Ne diraj", "Leave as it is") : shareValues[i] + " %";
@@ -2003,11 +1957,6 @@ public class SettingsScreen extends Screen {
                 }
                 if (r.known && !r.available) row.setAlpha(0.45f);
             }
-        }
-        if (p == CarSettings.startStopPage()) {
-            toggle(s("Isključi pri svakom startu motora", "Turn off at every engine start"), Prefs.START_STOP_OFF, false, null);
-            note(s("Probna funkcija, još nije isprobana na vozilu. Kad motor radi nekoliko sekundi, pita vozilo i šalje jednu komandu samo ako je start-stop uključen. Potrebni su podaci iz OBD-a i dozvola za komande. Provera: lampica na tasteru za start-stop.",
-                    "Experimental, not tried on a car yet. Once the engine has run for a few seconds the car is asked, and one command is sent only if start-stop is on. Needs the OBD data and the permission to send commands. To check, look at the light on the start-stop key."));
         }
         action(s("Osveži", "Refresh"), null, new Runnable() {
             public void run() {

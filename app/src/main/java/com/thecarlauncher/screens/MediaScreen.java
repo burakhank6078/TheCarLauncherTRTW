@@ -49,8 +49,8 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private View root, nowPlaying, info, browser;
-    private TextView title, artist, album, message, pos, remain, path, empty;
-    private View artistRow, albumRow, progressRow;
+    private TextView title, artist, message, pos, remain, path, empty;
+    private View artistRow, progressRow;
     private FrameLayout repeatKey, shuffleKey;
     private MibArtBox art;
     private CoverGlow glow;
@@ -132,14 +132,11 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
         col.setPadding(zpx(140), 0, 0, 0);
         info = col;
         left.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, box, Gravity.CENTER_VERTICAL));
-        // Factory order: artist, album, then the title (up to two lines), all the same size.
+        // Factory order, without the album: artist, then the title (up to two lines), all the same size.
         artistRow = metaRow(R.drawable.ui_ic_person, 30, Mib.semibold(act));
         artist = (TextView) ((ViewGroup) artistRow).getChildAt(1);
         artistRow.setPadding(0, 0, 0, 0);
         col.addView(artistRow);
-        albumRow = metaRow(R.drawable.ui_ic_cd, 30, Mib.semibold(act));
-        album = (TextView) ((ViewGroup) albumRow).getChildAt(1);
-        col.addView(albumRow);
         View titleRow = metaRow(R.drawable.ui_ic_note, 30, Mib.semibold(act));
         title = (TextView) ((ViewGroup) titleRow).getChildAt(1);
         title.setSingleLine(false);
@@ -555,11 +552,9 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
             info.setVisibility(View.VISIBLE);
             message.setVisibility(View.GONE);
             title.setText(t);
-            String a = hub.artist(), al = hub.album();
+            String a = hub.artist();
             artist.setText(a == null ? "" : a);
             artistRow.setVisibility(a == null || a.length() == 0 ? View.GONE : View.VISIBLE);
-            album.setText(al == null ? "" : al);
-            albumRow.setVisibility(al == null || al.length() == 0 ? View.GONE : View.VISIBLE);
         }
         progress.setEnabled(hub.canSeek());
         updateProgress();
@@ -784,7 +779,7 @@ public class MediaScreen extends Screen implements MediaHub.Listener {
                 Track t = (Track) o;
                 h.title.setText(t.title);
                 h.title.setTextColor(cur != null && cur.id == t.id ? Mib.BLUE : Mib.BAR_TEXT);
-                h.sub.setText(t.artist + "  ·  " + t.album);
+                h.sub.setText(t.artist);
                 h.meta.setText(Ui.time(t.duration));
                 ArtLoader.into(act, h.icon, t.albumId, R.drawable.ui_ic_note);
             } else {

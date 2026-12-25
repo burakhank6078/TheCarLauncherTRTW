@@ -317,7 +317,10 @@ public final class TwBluetooth {
 
     void enter() { send(MSG_ACTIVITY, 192, 8, 3); }
 
-    void exit() { send(MSG_ACTIVITY, 192, 136, 3); }
+    void exit() {
+        worker.removeCallbacks(startPlaying); // a start still waiting would take the sound back from the next source
+        send(MSG_ACTIVITY, 192, 136, 3);
+    }
 
     String[] song() {
         if (!connected || (title == null && artist == null)) return null;

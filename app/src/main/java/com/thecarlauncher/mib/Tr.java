@@ -217,9 +217,15 @@ public final class Tr {
         p("Android system", "Android sistemi");
         p("System information", "Sistem bilgisi");
         p("Brightness", "Parlaklık");
-        p("Allow changing the system brightness", "Sistem parlaklığını değiştirmeye izin ver");
-        p("now only inside the launcher", "şu an yalnızca launcher içinde");
-        p("Automatic brightness", "Otomatik parlaklık");
+        p("Brightness, headlights off", "Parlaklık, farlar kapalı");
+        p("Brightness, headlights on", "Parlaklık, farlar açık");
+        p("Dim the other apps too", "Diğer uygulamaları da karart");
+        p("needs a permission", "izin gerekir");
+        p("The dot marks the value in use now. 100 % is the unit's own backlight; less than that darkens the picture. The headlights need the OBD data.", "Nokta, şu an kullanılan değeri gösterir. %100 ünitenin kendi parlaklığıdır; daha azı görüntüyü karartır. Farların bilinmesi için OBD verisi gerekir.");
+        p("Zones that follow the headlights", "Farları izleyen bölgeler");
+        p("Both zones", "İki bölge");
+        p("Zone 1 only", "Yalnızca bölge 1");
+        p("Zone 2 only", "Yalnızca bölge 2");
         p("Colour profile", "Renk profili");
         p("Custom", "Özel");
         p("Saturation", "Doygunluk");
@@ -532,11 +538,6 @@ public final class Tr {
         p("Orange", "Turuncu");
         p("Blue", "Mavi");
         p("Warning", "Dikkat");
-        p("Appearance", "Görünüm");
-        p("Sound and media", "Ses ve medya");
-        p("Navigation and vehicle", "Navigasyon ve araç");
-        p("Connections", "Bağlantılar");
-        p("System", "Sistem");
         p("Switch the radio on automatically", "Radyoyu otomatik aç");
         p("On a TW unit: when you open Radio while another source plays, the factory radio app is started so the unit switches to the radio, and the launcher comes back to the front.", "TW ünitede: başka bir kaynak çalarken Radyo'yu açınca fabrika radyo uygulaması başlatılır, ünite radyoya geçer ve launcher yeniden öne gelir.");
         p("Switching the radio on…", "Radyo açılıyor…");
@@ -746,13 +747,6 @@ public final class Tr {
         p("The values are read from the car over the Canbus, as the factory \"Araç ayarı\" app does. A change is sent to the car the way that app sends it, and only while commands are allowed (Setup → Vehicle). The other settings of the factory app come step by step.", "Değerler, fabrikadaki \"Araç ayarı\" uygulamasının yaptığı gibi Canbus üzerinden araçtan okunur. Değişiklik, o uygulamanın gönderdiği biçimde araca gönderilir ve yalnızca komutlara izin verilmişse çalışır (Ayarlar → Araç). Fabrika uygulamasının diğer ayarları adım adım gelecek.");
         p("Opening and closing", "Açma ve kapama");
         p("Mirrors and wipers", "Aynalar ve silecekler");
-        p("Start-stop", "Start-Stop");
-        p("Engine", "Motor");
-        p("Automatic start-stop", "Otomatik Start-Stop");
-        p("Turn off at every engine start", "Motor her çalıştığında kapat");
-        p("Experimental, not tried on a car yet. Once the engine has run for a few seconds the car is asked, and one command is sent only if start-stop is on. Needs the OBD data and the permission to send commands. To check, look at the light on the start-stop key.", "Deneme özelliği, araçta henüz denenmedi. Motor birkaç saniye çalıştıktan sonra araca durumu sorulur; yalnızca Start-Stop açıksa tek bir kapatma komutu gönderilir. OBD verisi ve komut izni gerekir. Kontrol için Start-Stop tuşunun ışığına bakın.");
-        p("Start-stop switched off", "Start-Stop kapatıldı");
-        p("The car did not switch start-stop off", "Araç Start-Stop'u kapatmadı");
         p("Doors and windows", "Kapılar ve camlar");
         p("Approach", "Yaklaşma");
         p("Mirrors", "Aynalar");
@@ -859,13 +853,6 @@ public final class Tr {
         p("Remove the standby key", "Bekleme tuşunu sil");
         p("Dimmer clock screen at night", "Gece daha soluk saat ekranı");
         p("The key is learned: tap the row and press a key of the unit or the steering wheel. It also works while another app is in front (the launcher comes back). The power key is usually taken by the system itself and never reaches an app. A long press on the clock in the status bar brings up the clock screen too. The screen's brightness is not changed (this unit does not allow it), so \"dimmer at night\" only dims the clock itself while the headlights are on; it is off by default so the picture stays as on a MIB.", "Tuş öğretilir: satıra dokunup ünitenin ya da direksiyonun bir tuşuna basın. Başka uygulama öndeyken de çalışır (launcher geri gelir). Güç tuşunu genellikle sistemin kendisi alır ve uygulamaya hiç ulaşmaz. Durum çubuğundaki saate uzun basmak da saat ekranını açar. Ekran parlaklığı değiştirilmez (bu ünite buna izin vermiyor), bu yüzden \"gece daha soluk\" yalnızca farlar yanıkken saatin kendisini soluklaştırır; MIB görünümü bozulmasın diye varsayılan olarak kapalıdır.");
-        p("Concert hall", "Konser salonu");
-        p("Light", "Hafif");
-        p("Medium", "Orta");
-        p("Active on the player", "Oynatıcıda etkin");
-        p("This unit does not accept the effect", "Ünite bu efekti kabul etmiyor");
-        p("Waiting for music (starts when the launcher plays a song)", "Müzik bekleniyor (launcher bir şarkı çalınca başlar)");
-        p("A hall sound (a hall reverb and a wider stereo picture): it only works for what the launcher plays itself (USB and local files). Bluetooth music and the radio reach the speakers by another path, through the unit's chip, where Android effects do not apply; for Bluetooth use the phone's own sound settings. It starts off: in a car a hall can blur the sound, so try Light first.", "Salon sesi (salon yankısı ve daha geniş stereo görüntü): yalnızca launcher'ın kendi çaldığı müzikte (USB ve yerel dosyalar) çalışır. Bluetooth müzik ve radyo hoparlöre ünitenin çipi üzerinden başka bir yoldan ulaşır, orada Android efektleri geçmez; Bluetooth için telefonun kendi ses ayarlarını kullanın. Kapalı başlar: arabada salon yankısı sesi bulandırabilir, önce Hafif'i deneyin.");
         p("Leave the car's clock alone (only known commands)", "Aracın saatine dokunma (yalnızca bilinen komutlar)");
         p("On: only the commands the launcher knows go to the car (data requests, the car's settings pages, tyre reset, Bluetooth keys). The car's clock is never set from here. If the clock in the car changes, it is the unit itself that does it, not the launcher.", "Açıkken: araca yalnızca launcher'ın bildiği komutlar gider (veri istekleri, aracın ayar sayfaları, lastik sıfırlama, Bluetooth tuşları). Aracın saati buradan hiçbir zaman ayarlanmaz. Araçtaki saat değişiyorsa bunu launcher değil ünitenin kendisi yapıyordur.");
         p("The strip gets a share of the level you set yourself (100 % is unchanged). The car gives one flag for parking lights, low beam and high beam alike, so they cannot be told apart yet. Needs the OBD data and the Bluetooth LE link to the strip, and works while another app is in front.", "Şerit, sizin ayarladığınız seviyenin bir oranını alır (%100 değişmeden bırakır). Araç park lambası, kısa far ve uzun far için tek bir bayrak gönderdiğinden bunlar henüz ayırt edilemiyor. OBD verisi ve şeritle Bluetooth LE bağlantısı gerekir; başka uygulama öndeyken de çalışır.");
@@ -1123,6 +1110,10 @@ public final class Tr {
         p("Update not installed", "Güncelleme yüklenmedi");
         p("Version ", "Sürüm ");
         p(" is available — tap i for what's new", " kullanılabilir — yenilikler için i'ye dokunun");
+
+        // ---- From upstream 4.21.2 (merge of 23 December 2026) ----
+
+        // ---- From upstream 4.21.2 (merge of 23 December 2026) ----
 
         // ---- From upstream 4.21.2 (merge of 23 December 2026) ----
 

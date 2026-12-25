@@ -35,11 +35,17 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 
 | Sürüm | Tarih | Durum |
 | --- | --- | --- |
-| [v2.1 (build 68)](../../releases/tag/build-68) | 23 Aralık 2026 | Deneme; yalnızca derleme ve birim testleri geçti |
-| [v2 (build 67)](../../releases/tag/build-67) | 23 Aralık 2026 | Öykünücü testi geçti; araçta denenecek |
+| v2.2 | 25 Aralık 2026 | Araç testindeki hataların düzeltmeleri; araçta denenecek |
+| [v2.1 (build 68)](../../releases/tag/build-68) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
+| [v2 (build 67)](../../releases/tag/build-67) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | 4.5.0 ve öncesi | Ekim – Kasım 2026 | Eski taban |
 
-**v2.1 (deneme)**
+**v2.2**
+- Düzeltildi (araçta denenecek): Bluetooth ve USB müziğinin susması, ambiyans şeridinde bölge parlaklıkları, ekran parlaklığı.
+- Farlar açık ve kapalıyken **ayrı ekran parlaklığı**; farları izleyen **şerit bölgesi** seçilebilir.
+- Ayarlar başlıksız tek liste; medyada albüm adı yok. **Start-Stop ve konser salonu efekti kaldırıldı.**
+
+**v2.1 (deneme; v2.2'de kaldırıldı)**
 - **Start-Stop sayfası**: aracın bildirdiği durum görünür, ekrandan açılıp kapatılır.
 - **Motor her çalıştığında kapat** (kapalı gelir): önce araca sorar, yalnızca Start-Stop açıksa tek bir kapatma komutu gönderir.
 
@@ -78,11 +84,11 @@ Aynı TW yazılımını kullanan başka head unit'lerde de çalışması bekleni
 - **Kontak kapanınca yolculuk özeti** ve **sürüş puanı** (sert fren ve sert kalkış sayılır), MIB açılır penceresinde.
 - **Uyarılar** (MIB açılır penceresi): sürüşte açık kapı / bagaj ve bağlanmamış sürücü kemeri; zayıf akü; şarj sorunu.
 - **Bekleme saati**: kontak kapandıktan birkaç saniye sonra MIB ünitelerindeki gibi siyah ekranda büyük saat.
-  Dokununca launcher döner; ekran parlaklığına dokunulmaz.
-- **Aracın kendi ayarları** (Ayarlar → "Navigasyon ve araç" başlığı): fabrikadaki "Araç ayarı" uygulamasının **Işıklar**,
+  Dokununca launcher döner.
+- **Ekran parlaklığı**: farlar açık ve kapalıyken ayrı değer; ünite parlaklık ayarını dikkate almadığı için görüntü karartılır.
+- **Aracın kendi ayarları** (Ayarlar, listenin altında): fabrikadaki "Araç ayarı" uygulamasının **Işıklar**,
   **Açma ve kapama** ve **Aynalar ve silecekler** sayfaları launcher içinden okunur ve (komut izni açıksa, onaydan sonra)
   değiştirilir.
-- **Start-Stop** (v2.1, deneme): aynı yerde; elle ya da motor her çalıştığında kapatma.
 - **Lastik basıncı sayfası** ve launcher içinden **lastik basıncı sıfırlama** (onaylı).
 - **Otomatik gece haritası**: farlar yanınca harita gece görünümüne geçer.
 
@@ -91,12 +97,11 @@ Aynı TW yazılımını kullanan başka head unit'lerde de çalışması bekleni
   istasyon listesi, elle ayar, hafızaya kaydetme ve istasyon logoları. "Üniteye komut göndermeye izin ver"
   açıkken launcher radyoyu fabrika uygulamasını açmadan kendisi başlatır (araçta denenmedi); kapalıyken ses fabrika radyodan çalar.
 - **İnternet radyosu** ve ana projenin 4.21.2 sürümüne kadarki yenilikleri (ayrıntı: CHANGELOG-TR.md).
-- **Konser salonu efekti**: launcher'ın kendi çaldığı müzikte (USB, yerel) salon yankısı ve geniş stereo, dört kademe; Bluetooth ve radyoya ulaşmaz.
 - **Bluetooth müzik**: şarkı bilgisi fabrika Bluetooth uygulamasının medya oturumundan gelir; sonraki / önceki /
   oynat-durdur tuşları fabrika uygulamasına gerçekten ulaşır; albüm kapağı internetten bulunur (kapatılabilir).
 - **Ambiyans şeridi**: Raise LAMP&FRGN şeridi Bluetooth LE ile doğrudan launcher'dan kontrol edilir; **iki bölge**
-  ayrı renk ve parlaklıkla sürülür (ekranın kendi parlaklığına dokunulmaz). İsteğe bağlı **otomasyon**: kontak kapanınca
-  (gecikmeyle) kararır, farlar yanıkken / sönükken ayrı seviye oranı alır.
+  ayrı renk ve parlaklıkla sürülür. İsteğe bağlı **otomasyon**: kontak kapanınca
+  (gecikmeyle) kararır, farlar yanıkken / sönükken ayrı seviye oranı alır; hangi bölgenin farları izleyeceği seçilir.
 
 **Genel**
 - **Türkçe arayüz**: Ayarlar → Dil. MIB 2 görünümü aynen korunur; yalnızca metinler Türkçedir
@@ -110,23 +115,23 @@ Ayrıntılı geçmiş: [CHANGELOG-TR.md](CHANGELOG-TR.md). Protokol notları: [d
 
 ## Durum: neler çalışıyor, neler yolda
 
-"Çalışıyor" yazanlar v2'den önceki sürümlerle araçta görüldü. v2'nin tabanı değiştiği için hepsi araçta yeniden denenecek.
+"Çalışıyor" yazanlar araçta görüldü.
 
 | Özellik | Durum |
 | --- | --- |
 | Türkçe arayüz, MIB 2 görünümü | Çalışıyor |
-| Medya (USB / Bluetooth), şarkı bilgisi, kapak, tuşlar | Çalışıyor (direksiyon "sonraki / önceki" tuşları ara sıra gitmeyebilir; araştırılıyor) |
+| Medya (USB / Bluetooth), şarkı bilgisi, kapak, tuşlar | v2'de bozuldu, **v2.2'de düzeltildi**, araçta denenecek (direksiyon tuşları dahil) |
 | Gezi sayfaları, yolculuk geçmişi, lastik basıncı | Çalışıyor |
 | Radyo (fabrika tuneri) | Çalışıyor; fabrika radyonun logo veritabanı henüz okunmuyor |
-| Radyo ve Bluetooth, fabrika uygulaması açılmadan | **Yeni** (v2), araçta denenecek |
-| Start-Stop: ekrandan ve otomatik kapatma | **Deneme** (v2.1), araçta denenecek |
-| Ambiyans şeridi (BLE) | Çalışıyor (telefonun Bluetooth'u kapalı olmalı) |
+| Ekran parlaklığı (farlara göre) | **Yeni** (v2.2), araçta denenecek |
+| Radyo, fabrika uygulaması açılmadan | **Yeni** (v2), araçta denenecek |
+| Ambiyans şeridi (BLE) | Çalışıyor (telefonun Bluetooth'u kapalı olmalı); bölge parlaklıkları v2.2'de düzeltildi, araçta denenecek |
 | Kapı / kemer uyarısı | Çalışıyor |
 | Kontak olayları: yolculuk özeti, akü uyarıları, bekleme saati, gösterge paneli | **Yeni**, araçta denenecek |
 | Aracın kendi ayarları: okuma (Işıklar) | Çalışıyor |
 | Aracın kendi ayarları: değiştirme, Açma ve kapama, Aynalar ve silecekler | **Yeni**, araçta denenecek |
-| Birimler, Park ve manevra, Çok işlevli ekran, Sürücü asistanı sayfaları | **Yolda** (fabrika uygulamasında çözüldü) |
-| Sürüş modu / ESC ayarları | **Yolda** |
+| Birimler, Park ve manevra, Çok işlevli ekran, Sürücü asistanı sayfaları | **Yolda**: fabrika "Araç ayarı" uygulamasının APK dosyası gerekiyor |
+| Sürüş modu / ESC ayarları | **Yolda**: araçtan kayıt gerekiyor |
 | Navigasyon (OpenStreetMap) | Upstream'den, internet / çevrimdışı harita |
 | Arama ekranı (rehber, arama kaydı) | **Yolda**; komut izni kapalıyken Telefon karosu fabrika Bluetooth uygulamasını açar |
 | Dış sıcaklık, soğutma suyu, yağ sıcaklığı | **Yeni**: OBD-II adaptörü (ELM327, klasik Bluetooth) ile, araçta denenecek; araç vermezse görünmez |
@@ -153,7 +158,7 @@ Android 5.0 veya üzeri gerekir.
 | --- | --- | --- |
 | Dil/Language → Türkçe | Ayarlar → Dil/Language | Arayüz dili |
 | Yolculuk verilerini OBD'den al | Ayarlar → Araç | Gezi, araç durumu, uyarılar ve kontak olayları için araç verisini okur |
-| Üniteye komut göndermeye izin ver | Ayarlar → Araç | Lastik sıfırlama, Bluetooth / radyo kumandası aracın kendi ayarlarını okuma-değiştirme ve Start-Stop için gerekir |
+| Üniteye komut göndermeye izin ver | Ayarlar → Araç | Lastik sıfırlama, Bluetooth / radyo kumandası ve aracın kendi ayarlarını okuma-değiştirme için gerekir |
 | Araç bildirimleri, Kontak kapalıyken saat ekranı | Ayarlar → Araç | Yolculuk özeti, akü uyarıları ve bekleme saati (ikisi de açık gelir) |
 | Bildirim erişimi | Medya → Kaynak | Bluetooth şarkı bilgisi |
 | Bluetooth (yakındaki cihazlar) / Konum | İlk açılışta istenir | Ambiyans şeridini aramak için |
@@ -162,12 +167,12 @@ Android 5.0 veya üzeri gerekir.
 ## Güvenlik: araca komut gönderme
 
 Varsayılan olarak launcher araca ve üniteye **hiçbir şey göndermez**; yalnızca dinler. Bir şey gönderen her
-özellik (lastik sıfırlama, Bluetooth tuşları, radyo kumandası, aracın ayar sayfalarını isteme ve değiştirme, Start-Stop)
+özellik (lastik sıfırlama, Bluetooth tuşları, radyo kumandası, aracın ayar sayfalarını isteme ve değiştirme)
 **"Üniteye komut göndermeye izin ver"** anahtarının arkasındadır ve fabrika uygulamasının kullandığı mesajların
 aynısını kullanır. Aracın ayarlarını değiştirmeden önce launcher her açılışta bir kez onay sorar; izin verilen
 değerleri fabrika uygulamasının listelerinden aldığı için yalnızca bilinen değerler gönderilir, değerleri
-doğrulanmamış ayarlar salt okunur kalır. Start-Stop komutu fabrika uygulamasının Golf 7 sürümünden alınmıştır ama araçta
-henüz doğrulanmadı; otomatik kapatma ayrıca kendi anahtarına bağlıdır, onay sormaz ve kontak başına en çok bir komut gönderir. Kritik ayarlar (ör. ESC) eklenirse ayrıca onay penceresi ile sorulacaktır.
+doğrulanmamış ayarlar salt okunur kalır.
+Kritik ayarlar (ör. ESC) eklenirse ayrıca onay penceresi ile sorulacaktır.
 
 ## Sorun olursa: tanılama kaydı ve ekran görüntüsü
 

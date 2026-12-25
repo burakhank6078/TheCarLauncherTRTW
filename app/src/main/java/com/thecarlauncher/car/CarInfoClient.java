@@ -53,11 +53,6 @@ public final class CarInfoClient implements ServiceConnection {
             if (!wanted || h == null) return;
             if (binder == null) return; // reconnecting starts a new loop
             readAll();
-            try {
-                StartStopAuto.tick(app);
-            } catch (Throwable t) {
-                AppLog.d(app, "CAN", "start-stop failed: " + t);
-            }
             if (wanted) h.postDelayed(this, INTERVAL_MS);
         }
     };

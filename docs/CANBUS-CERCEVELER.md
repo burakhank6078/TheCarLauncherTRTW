@@ -70,6 +70,6 @@ Her sayfa çerçeveyi isteyip değerleri bit olarak okur; değişiklik sayfaya �
 | Açma ve kapama | 100 | 111 | 1 cam açma, 2 kapı kilidi, 3 otomatik kilit, 4 koltuk hafızası, 5 Easy Open, 6 kilit sesi, 7 yaklaşma etkin, 8 yaklaşınca aç |
 | Aynalar ve silecekler | 105 | 110 | 1 eşzamanlı, 2 geri vitesteyken indir, 3 park sonrası katla, 4 yağmurda sil, 5 arka cam, 6 servis konumu |
 | Birimler | 193 | 202 | henüz yok: değer eşlemesi (`values2`) araçta doğrulanmalı |
-| Park ve manevra | 18, 69 | 74 | yalnızca Start-Stop: anahtar 13, durum çerçeve 69 bayt 6 bit 4 (kaynak: lleirborras/android-start-stop, araçta denenmedi) |
+| Park ve manevra | 18, 69 | 74 | henüz yok |
 | Çok işlevli ekran | 118 | 123 | henüz yok |
 | Sürücü asistanı | 18, 71 | 76 (ve 74) | henüz yok |

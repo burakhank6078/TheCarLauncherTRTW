@@ -33,11 +33,17 @@ The fork has its own version numbers from v2 on. Full history (in Turkish): [CHA
 
 | Version | Date | State |
 | --- | --- | --- |
-| [v2.1 (build 68)](../../releases/tag/build-68) | 23 December 2026 | Experimental; only the build and the unit tests passed |
-| [v2 (build 67)](../../releases/tag/build-67) | 23 December 2026 | Passed the emulator test; to be tried in the car |
+| v2.2 | 25 December 2026 | Fixes for what the car test found; to be tried in the car |
+| [v2.1 (build 68)](../../releases/tag/build-68) | 23 December 2026 | Tried in the car; its faults are addressed in v2.2 |
+| [v2 (build 67)](../../releases/tag/build-67) | 23 December 2026 | Tried in the car; its faults are addressed in v2.2 |
 | 4.5.0 and earlier | October – November 2026 | Old base |
 
-**v2.1 (experimental)**
+**v2.2**
+- Fixed (to be tried in the car): Bluetooth and USB music going silent, the brightness of the strip's zones, screen brightness.
+- **Separate screen brightness** for the headlights on and off; choose which **strip zones** follow the headlights.
+- Setup is one plain list; no album name in Media. **Start-stop and the concert hall effect were removed.**
+
+**v2.1 (experimental; removed in v2.2)**
 - **Start-stop page**: shows the state the car reports and switches it from the screen.
 - **Turn off at every engine start** (off by default): asks the car first and sends a single "off" only if start-stop is on.
 
@@ -73,9 +79,9 @@ Other head units with the same TW software should work too, but have not been tr
 - **Trip summary** when the ignition goes off, with a **driving score** (hard braking and hard acceleration).
 - **Warnings** in the MIB pop-up style: open door or trunk and unfastened driver belt while driving, weak battery, charging fault.
 - **Standby clock**: a big clock on a black screen a few seconds after the ignition goes off.
-- **Car's own settings** (Setup, under "Navigation and vehicle"): the **Lights**, **Opening and closing** and **Mirrors and wipers**
+- **Screen brightness**: one value for the headlights on, one for off; the picture is darkened, as the unit ignores the brightness setting.
+- **Car's own settings** (Setup, near the bottom of the list): the **Lights**, **Opening and closing** and **Mirrors and wipers**
   pages of the factory app, read and (with commands allowed, after a question) changed from the launcher.
-- **Start-stop** (v2.1, experimental): in the same place, by hand or at every engine start.
 - **Tyre pressure** page with a reset (asks first).
 - **Automatic night map** that follows the headlights.
 - **OBD-II adapter** (ELM327, classic Bluetooth), read only: coolant, oil and outside temperature and more, if the car reports them.
@@ -84,7 +90,6 @@ Other head units with the same TW software should work too, but have not been tr
 - **Radio**: controls the factory tuner: frequency, RDS name, presets, band, station list, manual tuning and station logos. With
   commands allowed the launcher starts the radio itself (not tried in the car); otherwise the sound comes from the factory radio app.
 - **Bluetooth music**: song details, next / previous / play-pause, and a cover found on the internet (can be switched off).
-- **Concert hall effect** for music the launcher plays itself (USB, local); it does not reach Bluetooth or the radio.
 - **Ambient strip**: a Raise LAMP&FRGN strip controlled over Bluetooth LE in **two zones**, optionally following the ignition and lights.
 
 **General**
@@ -96,23 +101,23 @@ Protocol notes (in Turkish): [docs/](docs/).
 
 ## Status
 
-"Works" means it was seen working in the car with versions before v2. The base changed in v2, so all of it will be tried again.
+"Works" means it was seen working in the car.
 
 | Feature | State |
 | --- | --- |
 | Turkish interface, MIB 2 look | Works |
-| Media (USB / Bluetooth), song details, cover, keys | Works (the steering wheel's next / previous sometimes get lost; being looked into) |
+| Media (USB / Bluetooth), song details, cover, keys | Broke in v2, **fixed in v2.2**, to be tried in the car (steering wheel keys included) |
 | Trip pages, trip history, tyre pressure | Works |
 | Radio (factory tuner) | Works; the factory radio's logo database is not read yet |
-| Radio and Bluetooth without the factory apps | **New** (v2), to be tried in the car |
-| Start-stop from the screen and automatically | **Experimental** (v2.1), to be tried in the car |
-| Ambient strip (BLE) | Works (the phone's Bluetooth has to be off) |
+| Screen brightness by the headlights | **New** (v2.2), to be tried in the car |
+| Radio without the factory app | **New** (v2), to be tried in the car |
+| Ambient strip (BLE) | Works (the phone's Bluetooth has to be off); zone brightness fixed in v2.2, to be tried in the car |
 | Door / belt warning | Works |
 | Trip summary, battery warnings, standby clock, dashboard | **New**, to be tried in the car |
 | Car's own settings: reading (Lights) | Works |
 | Car's own settings: changing; Opening and closing, Mirrors and wipers | **New**, to be tried in the car |
-| Units, Parking, Multifunction display, Driver assistance pages | **Planned** |
-| Driving mode / ESC settings | **Planned** |
+| Units, Parking, Multifunction display, Driver assistance pages | **Planned**: needs the factory `com.tw.car` APK |
+| Driving mode / ESC settings | **Planned**: needs a recording from the car |
 | Navigation (OpenStreetMap) | From upstream, online and offline maps |
 | Call screen (contacts, call log) | **Planned** |
 | Outside, coolant and oil temperature | **New**, with an ELM327 adapter; to be tried in the car |
@@ -133,7 +138,7 @@ The *Software update* page only offers versions from the `main` branch; test ver
 | --- | --- | --- |
 | Language | Setup → Language | Interface language |
 | Take trip data from OBD | Setup → Vehicle | Reads the car's data for trips, status, warnings and ignition events |
-| Allow sending commands to the unit | Setup → Vehicle | Tyre reset, Bluetooth / radio control, the car's own settings and start-stop |
+| Allow sending commands to the unit | Setup → Vehicle | Tyre reset, Bluetooth / radio control and the car's own settings |
 | Car notices, Clock screen when the ignition is off | Setup → Vehicle | Trip summary, battery warnings and standby clock (both on by default) |
 | Notification access | Media → Source | Bluetooth song details |
 | Bluetooth (nearby devices) / Location | Asked at the first start | Finding the ambient strip |
@@ -144,8 +149,7 @@ The *Software update* page only offers versions from the `main` branch; test ver
 By default the launcher sends **nothing** to the car or the unit; it only listens. Everything that sends something is behind the
 **"Allow sending commands to the unit"** switch and uses the same messages as the factory apps. Before the first change to a car
 setting in each run the launcher asks. Only values from the factory app's own lists are sent; settings whose values are not
-confirmed stay read only. The start-stop command comes from the factory app's Golf 7 version but has not been confirmed in the
-car yet; the automatic switch has its own setting, does not ask, and sends at most one command per ignition.
+confirmed stay read only.
 
 Set the launcher up while parked, and do not operate it while driving.
 
