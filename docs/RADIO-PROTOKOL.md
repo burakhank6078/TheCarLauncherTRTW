@@ -74,3 +74,11 @@ Fabrika uygulaması gibi kendi kanalını (`TWUtil(1)` + yukarıdaki kimlikler) 
 1. Frekansa git (`0x402, 255, frekans`) ve hafızaya kaydı (`0x401, 8, slot`) araçta doğrulamak.
 2. İstasyon listesi (Stations): ünite liste vermiyor; duyulan istasyonlardan kendi listemizi tutmak ya da arama ile taramak gerekir.
 3. Müzik açıkken direksiyon tuşu kaydı (müziğin ters yönünü ayırmak için).
+
+## Aynı kanaldaki aydınlatma mesajı: 0x204 (516)
+
+Kaynak: rriley/car-launcher projesinin T13 / A133 ünite notları (CLAUDE.md); **bu araçta denenmedi**.
+
+- `write(516, 255)`: durumu sorar. Cevap: `arg1` 1 = gece modu; `arg2` alt bayt gündüz, bir üst bayt gece parlaklığı. Farlar değişince kendiliğinden de gelir.
+- `write(516, 0, n)` / `write(516, 1, n)`: parlaklığı değiştirir. Hangisinin gündüz olduğu yazmıyor; launcher ilk değişiklikte cevaptan öğrenir (`UnitBacklight`).
+- Kanal 8 (Bluetooth) ve 16 (direksiyon tuşları) `start()` ile dinlenirse mesajlar fabrika uygulamalarından alınır; launcher bunları fabrika uygulaması varken dinlemez.

@@ -38,12 +38,14 @@ public final class TwRadio {
     private static final String HEARD_FM = "twradio_heard_fm", HEARD_AM = "twradio_heard_am";
 
     private static final int MODULE = 1;
+    /** The unit's day / night mode and its two backlight values: not the radio's, but it lives on this channel (UnitBacklight). */
+    private static final short BACKLIGHT = 516;
     /**
      * Only what the mirror needs: the source (0x301), the tuner (0x401, 0x402), the RDS name and text (0x404, 0x405) and the
      * ranges (0x406). The factory radio app also registers the key route (0x201), 0x203, 0x109, 0x10A, 0x112 and the radio key
      * ids (0x9E00, 0x9E01); they are left out on purpose, so this channel can have nothing to do with the steering wheel keys.
      */
-    private static final short[] IDS = {769, 1025, 1026, 1028, 1029, 1030};
+    private static final short[] IDS = {769, 1025, 1026, 1028, 1029, 1030, BACKLIGHT};
     private static final String TRY = "twradio_try", BAD = "twradio_bad", SUSPECT = "twradio_suspect";
 
     /** True for the ids of the radio channel (so the recorder does not log what this channel delivers a second time). */
@@ -373,6 +375,7 @@ public final class TwRadio {
                 @Override
                 public void handleMessage(Message m) {
                     try {
+                        if (m.what == BACKLIGHT) com.thecarlauncher.util.UnitBacklight.onReport(app, m.arg1, m.arg2);
                         boolean ch;
                         String saveFm = null, saveAm = null;
                         synchronized (state) {
@@ -481,12 +484,33 @@ public final class TwRadio {
                     w.invoke(util, 769, 255);
                     w.invoke(util, 1025, 255);
                     w.invoke(util, 1028, 255);
-                    AppLog.d(app, "RADIO", "write 0x301 255, 0x401 255, 0x404 255");
+                    w.invoke(util, (int) BACKLIGHT, 255);
+                    AppLog.d(app, "RADIO", "write 0x301 255, 0x401 255, 0x404 255, 0x204 255");
                 } catch (Throwable t) {
                     AppLog.d(app, "RADIO", "write failed: " + (t.getCause() != null ? t.getCause() : t));
                 }
             }
         });
+    }
+
+    /** Asks for the day / night mode and the two backlight values. */
+    public void askBacklight() {
+        if (!canSend()) return;
+        io.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    cls.getMethod("write", int.class, int.class).invoke(util, (int) BACKLIGHT, 255);
+                } catch (Throwable t) {
+                    AppLog.d(app, "RADIO", "write failed: " + (t.getCause() != null ? t.getCause() : t));
+                }
+            }
+        });
+    }
+
+    /** Sets one of the unit's two backlight values (slot 0 or 1); see UnitBacklight for when this is used. */
+    public void setBacklight(int slot, int value) {
+        if ((slot == 0 || slot == 1) && value >= 1 && value <= 255) send(BACKLIGHT, slot, value);
     }
 
     /** False for the one command that must never go out: 1025,0 stores over all the unit's presets. */

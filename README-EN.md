@@ -33,10 +33,15 @@ The fork has its own version numbers from v2 on. Full history (in Turkish): [CHA
 
 | Version | Date | State |
 | --- | --- | --- |
-| v2.2 | 25 December 2026 | Fixes for what the car test found; to be tried in the car |
+| v2.3 | 25 December 2026 | The unit's own backlight, Bluetooth channel; to be tried in the car |
+| [v2.2 (build 69)](../../releases/tag/build-69) | 25 December 2026 | Fixes for what the car test found; to be tried in the car |
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 December 2026 | Tried in the car; its faults are addressed in v2.2 |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 December 2026 | Tried in the car; its faults are addressed in v2.2 |
 | 4.5.0 and earlier | October – November 2026 | Old base |
+
+**v2.3**
+- **Screen brightness** through the unit's own day and night values; without an answer from the unit the picture is darkened.
+- The unit's Bluetooth channel is left to the factory Bluetooth app when that is there; phones are paired in it again.
 
 **v2.2**
 - Fixed (to be tried in the car): Bluetooth and USB music going silent, the brightness of the strip's zones, screen brightness.
@@ -79,7 +84,7 @@ Other head units with the same TW software should work too, but have not been tr
 - **Trip summary** when the ignition goes off, with a **driving score** (hard braking and hard acceleration).
 - **Warnings** in the MIB pop-up style: open door or trunk and unfastened driver belt while driving, weak battery, charging fault.
 - **Standby clock**: a big clock on a black screen a few seconds after the ignition goes off.
-- **Screen brightness**: one value for the headlights on, one for off; the picture is darkened, as the unit ignores the brightness setting.
+- **Screen brightness**: one value for the headlights on, one for off; through the unit's own backlight if it allows that, else by darkening the picture.
 - **Car's own settings** (Setup, near the bottom of the list): the **Lights**, **Opening and closing** and **Mirrors and wipers**
   pages of the factory app, read and (with commands allowed, after a question) changed from the launcher.
 - **Tyre pressure** page with a reset (asks first).

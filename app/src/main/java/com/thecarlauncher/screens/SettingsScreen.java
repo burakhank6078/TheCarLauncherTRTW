@@ -28,7 +28,7 @@ import com.thecarlauncher.mib.MibMenu;
 import com.thecarlauncher.nav.NavHelper;
 import com.thecarlauncher.radio.RadioController;
 import com.thecarlauncher.util.DisplayControl;
-import com.thecarlauncher.util.ScreenDim;
+import com.thecarlauncher.util.UnitBacklight;
 import com.thecarlauncher.util.HotspotControl;
 import com.thecarlauncher.util.Prefs;
 import com.thecarlauncher.util.WifiControl;
@@ -457,18 +457,31 @@ public class SettingsScreen extends Screen {
         for (int i = 0; i < 2; i++) {
             final boolean on = i == 1;
             String label = on ? s("Osvetljenost, farovi upaljeni", "Brightness, headlights on") : s("Osvetljenost, farovi ugašeni", "Brightness, headlights off");
-            stepper(label, ScreenDim.get(act, on) + " %" + (ScreenDim.lightsOn() == on ? "  •" : ""), new Runnable() {
-                public void run() { ScreenDim.set(a, on, ScreenDim.get(a, on) - 10); refreshKeep(); }
+            stepper(label, UnitBacklight.get(act, on) + " %" + (UnitBacklight.nightNow(act) == on ? "  •" : ""), new Runnable() {
+                public void run() { UnitBacklight.set(a, on, UnitBacklight.get(a, on) - 10); refreshKeep(); }
             }, new Runnable() {
-                public void run() { ScreenDim.set(a, on, ScreenDim.get(a, on) + 10); refreshKeep(); }
+                public void run() { UnitBacklight.set(a, on, UnitBacklight.get(a, on) + 10); refreshKeep(); }
             });
         }
-        if (!com.thecarlauncher.util.BringBack.canOverlay(act)) {
+        UnitBacklight.setListener(new Runnable() {
+            public void run() {
+                if (!stack.isEmpty() && stack.get(stack.size() - 1).title.equals(s("Ekran", "Screen"))) refreshKeep();
+            }
+        });
+        boolean backlight = UnitBacklight.active(act);
+        if (UnitBacklight.known() && !UnitBacklight.refused()) {
+            toggle(s("Koristi osvetljenje same jedinice", "Use the unit's own backlight"), UnitBacklight.P_USE, true, new Runnable() {
+                public void run() { refreshKeep(); }
+            });
+        }
+        if (!backlight && !com.thecarlauncher.util.BringBack.canOverlay(act)) {
             action(s("Zatamni i druge aplikacije", "Dim the other apps too"), s("traži dozvolu", "needs a permission"), new Runnable() {
                 public void run() { com.thecarlauncher.util.BringBack.requestOverlay(act); }
             });
         }
-        note(s("Tačka označava vrednost koja se sada koristi. 100 % je osvetljenost same jedinice; manje od toga zatamnjuje sliku. Za farove su potrebni podaci iz OBD-a.",
+        if (backlight) note(s("Tačka označava vrednost koja se sada koristi. Ovo su dnevna i noćna osvetljenost same jedinice. Ako jedinica prihvati vrednost a ekran se ne menja, isključite \"Koristi osvetljenje same jedinice\": tada launcher zatamnjuje sliku.",
+                "The dot marks the value in use now. These are the unit's own day and night brightness. If the values change but the screen does not, switch \"Use the unit's own backlight\" off: the launcher then darkens the picture."));
+        else note(s("Tačka označava vrednost koja se sada koristi. 100 % je osvetljenost same jedinice; manje od toga zatamnjuje sliku. Za farove su potrebni podaci iz OBD-a.",
                 "The dot marks the value in use now. 100 % is the unit's own backlight; less than that darkens the picture. The headlights need the OBD data."));
         int pi = DisplayControl.profile(act);
         action(s("Profil boja", "Colour profile"), pi < 0 ? s("Sopstveni", "Custom")

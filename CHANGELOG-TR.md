@@ -13,6 +13,29 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 
 ---
 
+## 25 Aralık 2026 – v2.3
+**v2.3: ünitenin kendi ekran aydınlatması ve Bluetooth kanalı**
+
+Kod derlendi ve birim testlerinden geçti; **araçta henüz denenmedi**. v2.2'deki düzeltmelerin tamamını içerir.
+
+- **Ekran parlaklığı (Ayarlar → Ekran):** launcher üniteye gündüz ve gece parlaklığını sorar (mesaj 516). Ünite cevap verirse artı / eksi
+  tuşları doğrudan ünitenin aydınlatmasını değiştirir. Cevap gelmezse hiçbir şey yazılmaz ve v2.2'deki görüntü karartma sürer.
+  Değişiklik tutmazsa launcher da karartmaya döner. "Üniteye komut göndermeye izin ver" açık olmalı.
+- **Far bilgisi:** OBD verisi yoksa ekran parlaklığı için ünitenin kendi gece modu kullanılır.
+- **Bluetooth:** fabrika Bluetooth uygulaması varken launcher ünitenin Bluetooth kanalını artık hiç açmaz. v2'den beri bu kanalı dinlemek
+  mesajları fabrika uygulamasından alabiliyordu; "önceki şarkı" ve susan müzik sorununun en olası nedeni bu.
+- **Telefon eşleştirme** bu yüzden yeniden fabrika uygulamasından yapılır (Ayarlar → Bluetooth ses → Fabrika Bluetooth uygulaması).
+- Fabrika uygulamasının geride bıraktığı eski müzik oturumları artık yanıltmaz; en son değişen oturum izlenir.
+- Kaynak: [rriley/car-launcher](https://github.com/rriley/car-launcher) projesinin T13 ünite notları; kodu kullanılmadı.
+
+**English**
+- Screen brightness: the unit is asked for its own day and night values (message 516) and, once it has answered, they are changed
+  directly; without an answer the picture is darkened as in v2.2.
+- The launcher no longer opens the unit's Bluetooth channel while the factory Bluetooth app is there, as listening takes that app's
+  messages away. Phones are paired in the factory app again. **Not tried in the car yet.**
+
+---
+
 ## 25 Aralık 2026 – v2.2
 **v2.2: araç testinde bulunan hatalar**
 

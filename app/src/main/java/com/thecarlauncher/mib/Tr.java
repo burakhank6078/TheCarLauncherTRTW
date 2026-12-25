@@ -219,6 +219,8 @@ public final class Tr {
         p("Brightness", "Parlaklık");
         p("Brightness, headlights off", "Parlaklık, farlar kapalı");
         p("Brightness, headlights on", "Parlaklık, farlar açık");
+        p("Use the unit's own backlight", "Ünitenin kendi aydınlatmasını kullan");
+        p("The dot marks the value in use now. These are the unit's own day and night brightness. If the values change but the screen does not, switch \"Use the unit's own backlight\" off: the launcher then darkens the picture.", "Nokta, şu an kullanılan değeri gösterir. Bunlar ünitenin kendi gündüz ve gece parlaklığıdır. Değer değişiyor ama ekran değişmiyorsa \"Ünitenin kendi aydınlatmasını kullan\"ı kapatın: o zaman görüntüyü launcher karartır.");
         p("Dim the other apps too", "Diğer uygulamaları da karart");
         p("needs a permission", "izin gerekir");
         p("The dot marks the value in use now. 100 % is the unit's own backlight; less than that darkens the picture. The headlights need the OBD data.", "Nokta, şu an kullanılan değeri gösterir. %100 ünitenin kendi parlaklığıdır; daha azı görüntüyü karartır. Farların bilinmesi için OBD verisi gerekir.");
@@ -1110,6 +1112,8 @@ public final class Tr {
         p("Update not installed", "Güncelleme yüklenmedi");
         p("Version ", "Sürüm ");
         p(" is available — tap i for what's new", " kullanılabilir — yenilikler için i'ye dokunun");
+
+        // ---- From upstream 4.21.2 (merge of 23 December 2026) ----
 
         // ---- From upstream 4.21.2 (merge of 23 December 2026) ----
 

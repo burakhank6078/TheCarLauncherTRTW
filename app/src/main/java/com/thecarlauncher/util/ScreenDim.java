@@ -57,14 +57,24 @@ public final class ScreenDim {
         refresh(c);
     }
 
+    /** No darkening any more: the unit's backlight does the work. */
+    static void clear(Context c) {
+        if (get(c, false) == 100 && get(c, true) == 100) return;
+        Prefs.put(c, P_DAY, 100);
+        Prefs.put(c, P_NIGHT, 100);
+        refresh(c);
+    }
+
     /** True while the value for the headlights on is in use. */
     public static boolean lightsOn() { return night; }
 
     /** Once a second from CarEvents' own thread, whatever app is in front. */
     public static void step(Context c) {
+        UnitBacklight.step(c);
+        int lights = VehicleState.get().lights(); // the car's own flag, else the unit's day / night mode
         boolean flipped;
         synchronized (LIGHTS) {
-            flipped = LIGHTS.step(SystemClock.elapsedRealtime(), VehicleState.get().lights());
+            flipped = LIGHTS.step(SystemClock.elapsedRealtime(), lights >= 0 ? lights : UnitBacklight.lights());
             night = LIGHTS.night;
         }
         if (flipped) refresh(c);

@@ -35,10 +35,15 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 
 | Sürüm | Tarih | Durum |
 | --- | --- | --- |
-| v2.2 | 25 Aralık 2026 | Araç testindeki hataların düzeltmeleri; araçta denenecek |
+| v2.3 | 25 Aralık 2026 | Ünitenin kendi aydınlatması, Bluetooth kanalı; araçta denenecek |
+| [v2.2 (build 69)](../../releases/tag/build-69) | 25 Aralık 2026 | Araç testindeki hataların düzeltmeleri; araçta denenecek |
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | 4.5.0 ve öncesi | Ekim – Kasım 2026 | Eski taban |
+
+**v2.3**
+- **Ekran parlaklığı** ünitenin kendi gündüz / gece değerleriyle; ünite cevap vermezse görüntü karartılır.
+- Fabrika Bluetooth uygulaması varken ünitenin Bluetooth kanalı açılmaz; telefonlar yine fabrika uygulamasından eşleştirilir.
 
 **v2.2**
 - Düzeltildi (araçta denenecek): Bluetooth ve USB müziğinin susması, ambiyans şeridinde bölge parlaklıkları, ekran parlaklığı.
@@ -85,7 +90,7 @@ Aynı TW yazılımını kullanan başka head unit'lerde de çalışması bekleni
 - **Uyarılar** (MIB açılır penceresi): sürüşte açık kapı / bagaj ve bağlanmamış sürücü kemeri; zayıf akü; şarj sorunu.
 - **Bekleme saati**: kontak kapandıktan birkaç saniye sonra MIB ünitelerindeki gibi siyah ekranda büyük saat.
   Dokununca launcher döner.
-- **Ekran parlaklığı**: farlar açık ve kapalıyken ayrı değer; ünite parlaklık ayarını dikkate almadığı için görüntü karartılır.
+- **Ekran parlaklığı**: farlar açık ve kapalıyken ayrı değer; ünite izin veriyorsa kendi aydınlatması, vermiyorsa görüntü karartma.
 - **Aracın kendi ayarları** (Ayarlar, listenin altında): fabrikadaki "Araç ayarı" uygulamasının **Işıklar**,
   **Açma ve kapama** ve **Aynalar ve silecekler** sayfaları launcher içinden okunur ve (komut izni açıksa, onaydan sonra)
   değiştirilir.

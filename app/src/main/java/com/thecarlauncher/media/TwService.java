@@ -8,9 +8,9 @@ import com.thecarlauncher.util.Prefs;
 /**
  * TopWay units (com.tw.* firmware, android.tw.john.TWUtil) as a {@link UnitBackend}. The radio goes through
  * {@link TwRadio}, the launcher's only user of the unit's radio channel (TWUtil module 1): two clients of one channel in
- * one app would take each other's messages. Bluetooth music and phones go through {@link TwBluetooth} (module 8), and only
- * with "Allow sending commands" on (Setup, Vehicle): it writes to the unit as soon as it opens. Without the switch the
- * launcher shows the media session of the factory Bluetooth app, as before.
+ * one app would take each other's messages. Bluetooth music and phones belong to the factory Bluetooth
+ * app and its media session; only a unit without that app is driven through {@link TwBluetooth} (module 8), and only with
+ * "Allow sending commands" on (Setup, Vehicle).
  */
 public final class TwService implements UnitBackend {
     private static final String CLS = "android.tw.john.TWUtil";
@@ -39,22 +39,19 @@ public final class TwService implements UnitBackend {
 
     private boolean allowed() { return Prefs.bool(app, Prefs.TW_COMMANDS, false); }
 
-    /** The unit's Bluetooth module; null when the unit uses Android's Bluetooth, commands are off, or it crashed the app before. */
+    /**
+     * The unit's Bluetooth module; null when the unit uses Android's Bluetooth, commands are off, it crashed the app before, or
+     * the factory Bluetooth app is there. The module is a serial line with one reader: listening to it takes the messages
+     * away from the factory app, which plays the music and handles the calls (rriley/car-launcher found the same on a T13).
+     */
     public synchronized TwBluetooth module() {
-        if (!allowed() || !TwBluetooth.used() || TwBluetooth.blocked(app)) return null;
+        if (!allowed() || factoryBluetooth() || !TwBluetooth.used() || TwBluetooth.blocked(app)) return null;
         if (bt == null) bt = new TwBluetooth(app);
         return bt;
     }
 
-    /** The phones (search, pairing, connecting) go through the unit's Bluetooth module. */
-    public boolean hasPhoneModule() { return module() != null; }
-
-    /**
-     * True when the music goes through the module too. Not while the factory Bluetooth app is there: it owns the module's
-     * music and the unit's sound, and its own keys and media session work. On the car the module's "previous" (20, 3) and the
-     * "Bluetooth is the source" message (40465, 192, 8) sent past that app left the unit without music, USB included.
-     */
-    public boolean hasOwnBluetooth() { return !factoryBluetooth() && module() != null; }
+    /** Music and phones go through the module; otherwise through the factory Bluetooth app. */
+    public boolean hasOwnBluetooth() { return module() != null; }
 
     private Boolean factoryBt;
 

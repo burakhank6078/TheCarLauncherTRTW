@@ -548,15 +548,15 @@ public class WelcomeScreen extends Screen implements RadioController.Listener, M
     private void renderScreen() {
         heading.setText(s("Ekran", "Screen"));
         final android.app.Activity a = act;
-        final boolean lit = com.thecarlauncher.util.ScreenDim.lightsOn(); // the value in use now
-        stepper(s("Osvetljenost", "Brightness"), com.thecarlauncher.util.ScreenDim.get(act, lit) + " %", new Runnable() {
+        final boolean lit = com.thecarlauncher.util.UnitBacklight.nightNow(act); // the value in use now
+        stepper(s("Osvetljenost", "Brightness"), com.thecarlauncher.util.UnitBacklight.get(act, lit) + " %", new Runnable() {
             public void run() {
-                com.thecarlauncher.util.ScreenDim.set(a, lit, com.thecarlauncher.util.ScreenDim.get(a, lit) - 10);
+                com.thecarlauncher.util.UnitBacklight.set(a, lit, com.thecarlauncher.util.UnitBacklight.get(a, lit) - 10);
                 render();
             }
         }, new Runnable() {
             public void run() {
-                com.thecarlauncher.util.ScreenDim.set(a, lit, com.thecarlauncher.util.ScreenDim.get(a, lit) + 10);
+                com.thecarlauncher.util.UnitBacklight.set(a, lit, com.thecarlauncher.util.UnitBacklight.get(a, lit) + 10);
                 render();
             }
         });

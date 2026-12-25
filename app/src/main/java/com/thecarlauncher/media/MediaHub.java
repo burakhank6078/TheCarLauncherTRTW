@@ -268,8 +268,12 @@ public final class MediaHub {
         for (MediaController mc : list) {
             String pkg = mc.getPackageName();
             if (pkg == null) continue;
+            if (seen.contains(pkg)) continue;
             seen.add(pkg);
-            if (!controllers.containsKey(pkg)) add(pkg, mc);
+            MediaController live = freshest(pkg, list), had = controllers.get(pkg);
+            if (had == null) add(pkg, live);
+            else if (!pkg.equals(app.getPackageName()) && !live.getSessionToken().equals(had.getSessionToken())
+                    && changedAt(live) > changedAt(had)) add(pkg, live); // replaces the old one
         }
         for (String pkg : new ArrayList<>(controllers.keySet())) {
             if (!seen.contains(pkg) && !pkg.equals(app.getPackageName())
@@ -284,6 +288,20 @@ public final class MediaHub {
             }
         }
         notifyChanged();
+    }
+
+    private static long changedAt(MediaController mc) {
+        PlaybackState ps = mc.getPlaybackState();
+        return ps == null ? -1 : ps.getLastPositionUpdateTime();
+    }
+
+    /** An app can leave old sessions behind (com.tw.bt does, one stuck at "playing"): the one that changed last is the live one. */
+    private static MediaController freshest(String pkg, List<MediaController> list) {
+        MediaController best = null;
+        for (MediaController mc : list) {
+            if (pkg.equals(mc.getPackageName()) && (best == null || changedAt(mc) > changedAt(best))) best = mc;
+        }
+        return best;
     }
 
     /** android.car units: the factory music / video players, kept out of the launcher by default. */
@@ -666,6 +684,14 @@ public final class MediaHub {
             return;
         }
         MediaController mc = btController();
+        if (mc != null && externalConnected) {
+            try {
+                MediaController live = freshest(mc.getPackageName(), msm.getActiveSessions(listenerComponent));
+                if (live != null) mc = live;
+            } catch (SecurityException ignored) {
+                // no notification access any more: the one we have
+            }
+        }
         // The TW Bluetooth app's session takes no commands: its key pauses it, and only while it says that it plays.
         if (mc != null && isPlaying(mc) && twBt(TW_PLAY_PAUSE)) {
             btPlaying = false;
