@@ -13,6 +13,28 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 
 ---
 
+## 25 Aralık 2026 – v2.6
+**v2.6: motor sayfası ve DPF sorgu denemesi (OBD-II adaptörü ile)**
+
+Kod derlendi ve birim testlerinden geçti; **araçta henüz denenmedi**. Yeni sayfalar yalnızca ELM327 adaptörü açıkken görünür; adaptör
+kapalıyken launcher v2.5'teki gibi çalışır.
+
+- **Yakıt türü** (Ayarlar → Araç → OBD-II adaptörü): Otomatik / Benzin / Dizel. Otomatikte araç yakıtını bildirirse o kullanılır.
+- **Motor sayfası** (Araç ekranı): motorun soğuk / ısınıyor / sıcak durumu, su, yağ, egzoz ve emme havası sıcaklığı, turbo basıncı, motor
+  yükü, yakıt seviyesi ve motor arıza lambası. Aracın vermediği değerde "–" görünür. Ek değerler yalnızca bu sayfa açıkken sorulur.
+- **Motor kontrolü sayfası:** siz basınca kayıtlı hata kodlarını okur. Kod silme yoktur.
+- **DPF sorgu denemesi** (yalnızca dizelde): başka VAG dizellerinden bilinen on okuma sorgusunu birer kez dener. Bu araçta doğrulanmadıkları
+  için gram ya da yüzde gösterilmez; ham cevaplar ekranda ve tanılama kaydında yer alır. Asıl DPF sayfası bu sonuçlara göre yapılacak.
+- Araca hiçbir şey yazılmaz, rejenerasyon başlatılmaz.
+
+**English**
+- With the ELM327 adapter on: a fuel type setting, an Engine page (warm-up state, temperatures, boost, load, warning lamp) and an Engine check
+  page that reads the stored fault codes on a key press.
+- For diesels, a test of ten particulate filter reads known from other VAG diesels. They are not confirmed for this car, so the raw answers are
+  shown and recorded. Read only; nothing is cleared, written or started. **Not tried in the car yet.**
+
+---
+
 ## 25 Aralık 2026 – v2.5
 **v2.5: ünitenin kendi ses işlemcisi (kapalı gelir)**
 

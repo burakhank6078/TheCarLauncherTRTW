@@ -6,8 +6,8 @@ import java.util.Locale;
 
 /**
  * The text side of an ELM327 adapter on the car's OBD-II port, without Android so it can be tested. Only reading: the
- * launcher sends the adapter's own set-up commands (AT...) and Mode 01 requests for current values, and nothing else
- * ({@link #allowed}). The replies are cleaned of echoes and spaces, the bytes of a Mode 01 reply are picked out, and a
+ * launcher sends the adapter's own set-up commands (AT...), Mode 01 requests for current values and the few reads of
+ * {@link EngineQueries}, and nothing else ({@link #allowed}). The replies are cleaned of echoes and spaces, the bytes of a Mode 01 reply are picked out, and a
  * few well known values are worked out from them (coolant, oil, intake and outside temperature, fuel level, engine load,
  * rpm, speed, control module voltage).
  */
@@ -15,17 +15,20 @@ public final class Elm327Protocol {
     /** The Mode 01 values the launcher asks for. */
     public static final int COOLANT = 0x05, LOAD = 0x04, RPM = 0x0C, SPEED = 0x0D, INTAKE = 0x0F, THROTTLE = 0x11,
             FUEL = 0x2F, MODULE_VOLTAGE = 0x42, AMBIENT = 0x46, OIL = 0x5C;
+    /** Asked only while an Engine page is open (the fuel type once per connection). */
+    public static final int LAMP = 0x01, MANIFOLD = 0x0B, AIR = 0x33, CATALYST = 0x3C, EXHAUST = 0x78, FUEL_TYPE = 0x51;
 
     /** The adapter's own commands: reset, echo off, line feeds off, spaces off, headers off, auto protocol, battery voltage. */
     private static final String[] AT_OK = {"ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATSP0", "ATAT1", "ATRV", "ATDP"};
 
     private Elm327Protocol() {}
 
-    /** True for what may be sent to the adapter: one of the set-up commands above, or "01" and a two digit hex number. */
+    /** True for what may be sent to the adapter: one of the set-up commands above, "01" and a two digit hex number, or a read of {@link EngineQueries}. */
     public static boolean allowed(String cmd) {
         if (cmd == null) return false;
         String c = cmd.trim().toUpperCase(Locale.US);
         for (String a : AT_OK) if (a.equals(c)) return true;
+        if (EngineQueries.allowed(c)) return true;
         return c.length() == 4 && c.startsWith("01") && isHex(c.charAt(2)) && isHex(c.charAt(3));
     }
 
@@ -71,6 +74,13 @@ public final class Elm327Protocol {
         return a;
     }
 
+    /** The value in the reply to one Mode 01 request, NaN when there is none. */
+    public static double read(int pid, String reply) {
+        if (pid == EXHAUST) return EngineQueries.exhaust(reply);
+        if (pid == LAMP) return EngineQueries.lamp(reply);
+        return value(pid, payload(reply, pid));
+    }
+
     /** The value of one Mode 01 request from its data bytes (degrees C, percent, rpm, km/h, volts), NaN when it cannot be told. */
     public static double value(int pid, int[] d) {
         if (d == null || d.length == 0) return Double.NaN;
@@ -88,7 +98,12 @@ public final class Elm327Protocol {
             case RPM:
                 return d.length > 1 ? (a * 256 + b) / 4.0 : Double.NaN;
             case SPEED:
+            case MANIFOLD:
+            case AIR:
+            case FUEL_TYPE:
                 return a;
+            case CATALYST:
+                return d.length > 1 ? (a * 256 + b) / 10.0 - 40 : Double.NaN;
             case MODULE_VOLTAGE:
                 return d.length > 1 ? (a * 256 + b) / 1000.0 : Double.NaN;
             default:

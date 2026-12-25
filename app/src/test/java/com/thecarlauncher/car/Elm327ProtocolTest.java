@@ -17,7 +17,7 @@ public class Elm327ProtocolTest {
     public void onlyTheAdaptersOwnCommandsAndModeZeroOneRequestsMayBeSent() {
         for (String ok : new String[]{"ATZ", "atz", "ATE0", "ATSP0", "ATRV", "0100", "010C", "015c", "0146"}) assertTrue(ok, Elm327Protocol.allowed(ok));
         // nothing else: not a write, not another mode, not a long request, not an unknown AT command
-        for (String no : new String[]{"", null, "0902", "03", "04", "0105 ", "ATBD", "ATPP 0C SV 1", "010", "01ZZ", "2E0101", "ATWS", "AT"}) {
+        for (String no : new String[]{"", null, "0902", "04", "0105 ", "ATBD", "ATPP 0C SV 1", "010", "01ZZ", "2E0101", "ATWS", "AT"}) {
             if ("0105 ".equals(no)) continue; // trailing space is trimmed: allowed
             assertFalse(String.valueOf(no), Elm327Protocol.allowed(no));
         }

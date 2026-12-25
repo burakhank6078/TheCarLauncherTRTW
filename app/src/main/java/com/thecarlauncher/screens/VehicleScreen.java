@@ -41,7 +41,13 @@ import java.util.Locale;
  * Everything comes from GPS and what the driver enters (no diagnostic adapter).
  */
 public class VehicleScreen extends Screen implements LocationTracker.Listener {
-    private static final int STATUS = 0, TYRES = 1, START = 2, LONG = 3, REFUEL = 4, FUEL = 5, SERVICE = 6, HISTORY = 7, DASH = 8, BATT = 9, PAGES = 10;
+    private static final int STATUS = 0, TYRES = 1, START = 2, LONG = 3, REFUEL = 4, FUEL = 5, SERVICE = 6, HISTORY = 7, DASH = 8, BATT = 9, ENGINE = 10, CHECK = 11;
+
+    /** The two Engine pages are there only with the OBD-II adapter switched on. */
+    private int pages() { return com.thecarlauncher.car.Elm327Link.enabled(act) ? 12 : 10; }
+
+    /** The Engine check page as last drawn (Elm327Link.checkVersion). */
+    private int checkDrawn;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private TextView title;
@@ -90,6 +96,8 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
             case HISTORY: return s("Istorija vožnji", "Trip history");
             case DASH: return s("Tabla", "Dashboard");
             case BATT: return s("Istorija akumulatora", "Battery history");
+            case ENGINE: return s("Motor", "Engine");
+            case CHECK: return s("Provera motora", "Engine check");
             default: return s("Servis", "Service");
         }
     }
@@ -113,13 +121,13 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
         content.addView(arrowBox(R.drawable.ui_key_prev, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                setPage((page + PAGES - 1) % PAGES);
+                setPage((page + pages() - 1) % pages());
             }
         }), boxParams(arrow, side, top, Gravity.LEFT));
         content.addView(arrowBox(R.drawable.ui_key_next, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                setPage((page + 1) % PAGES);
+                setPage((page + 1) % pages());
             }
         }), boxParams(arrow, side, top, Gravity.RIGHT));
         title = Mib.text(act, "", 40, Mib.regular(act), Mib.WHITE);
@@ -179,8 +187,9 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
     private void showPages(View key) {
         MibPopup p = new MibPopup(act).columns(1);
         int[] icons = {R.drawable.ui_ic_car_s, R.drawable.ui_ic_car_s, R.drawable.ui_ic_clock, R.drawable.ui_ic_route,
-                R.drawable.ui_ic_speedo, R.drawable.ui_ic_speedo, R.drawable.ui_ic_eq, R.drawable.ui_ic_route, R.drawable.ui_ic_speedo, R.drawable.ui_ic_eq};
-        for (int i = 0; i < PAGES; i++) {
+                R.drawable.ui_ic_speedo, R.drawable.ui_ic_speedo, R.drawable.ui_ic_eq, R.drawable.ui_ic_route, R.drawable.ui_ic_speedo, R.drawable.ui_ic_eq,
+                R.drawable.ui_ic_speedo, R.drawable.ui_ic_car_s};
+        for (int i = 0; i < pages(); i++) {
             final int idx = i;
             p.add(pageTitle(i), icons[i], i == page, new Runnable() {
                 @Override
@@ -201,6 +210,7 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
 
     private void setPage(int p) {
         page = p;
+        engineView(p == ENGINE || p == CHECK);
         title.setText(pageTitle(p));
         body.removeAllViews();
         cells = new TextView[9];
@@ -239,6 +249,17 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
             case TYRES: buildTyres(); break;
             case HISTORY: buildHistory(); break;
             case BATT: buildBattery(); break;
+            case ENGINE:
+                buildCells(new int[]{R.drawable.ui_ic_car_s, R.drawable.ui_ic_car_s, R.drawable.ui_ic_eq,
+                                R.drawable.ui_ic_speedo, R.drawable.ui_ic_eq, R.drawable.ui_ic_speedo,
+                                R.drawable.ui_ic_globe, R.drawable.ui_ic_nav, R.drawable.ui_ic_car_s},
+                        new String[]{s("Stanje motora", "Engine state"), s("Temperatura rashladne tečnosti", "Coolant temperature"),
+                                s("Temperatura ulja", "Oil temperature"), s("Pritisak turbine", "Boost pressure"),
+                                s("Temperatura izduva", "Exhaust temperature"), s("Opterećenje motora", "Engine load"),
+                                s("Temperatura usisnog vazduha", "Intake air temperature"), s("Nivo goriva", "Fuel level"),
+                                s("Lampica motora", "Engine warning lamp")});
+                break;
+            case CHECK: buildCheck(); break;
             case DASH:
                 if (com.thecarlauncher.car.Elm327Link.enabled(act)) {
                     // with the OBD-II adapter on, a third row: what only the adapter can tell
@@ -260,9 +281,10 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
                 break;
             default: buildService(); break;
         }
-        boolean action = p == FUEL || (!obd && (p == START || p == LONG || p == REFUEL));
+        boolean action = p == FUEL || p == ENGINE || (!obd && (p == START || p == LONG || p == REFUEL));
         actionKey.setVisibility(action ? View.VISIBLE : View.INVISIBLE);
         if (p == START || p == LONG) actionKey.setLabel(s("Resetuj", "Reset")).setIcon(R.drawable.ui_ic_refresh);
+        else if (p == ENGINE) actionKey.setLabel(s("Provera", "Check")).setIcon(R.drawable.ui_ic_car_s);
         else actionKey.setLabel(s("Točenje", "Fill-up")).setIcon(R.drawable.ui_ic_plus);
         update();
     }
@@ -272,6 +294,9 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
             TripComputer.get(act).reset();
         } else if (page == LONG) {
             TripComputer.get(act).resetLongTerm();
+        } else if (page == ENGINE) {
+            setPage(CHECK);
+            return;
         } else {
             addRefuel();
             return;
@@ -974,6 +999,71 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
         col.addView(hint);
     }
 
+    // ---- Motor (OBD-II adapter) ----------------------------------------------------------------
+
+    /** The adapter is asked for the engine's extra values only while they are on the screen. */
+    private void engineView(boolean on) {
+        if (com.thecarlauncher.car.Elm327Link.enabled(act)) com.thecarlauncher.car.Elm327Link.get(act).setEngineView(on);
+    }
+
+    private void updateEngine() {
+        com.thecarlauncher.car.Obd2Data od = com.thecarlauncher.car.Obd2Data.get();
+        double coolant = od.get(com.thecarlauncher.car.Elm327Protocol.COOLANT), oil = od.get(com.thecarlauncher.car.Elm327Protocol.OIL);
+        int w = com.thecarlauncher.car.EngineQueries.warmth(oil, coolant);
+        cells[0].setText(w == 0 ? s("hladan", "cold") : w == 1 ? s("zagreva se", "warming up") : w == 2 ? s("zagrejan", "warm") : "–");
+        cells[1].setText(temperature(coolant));
+        cells[2].setText(temperature(oil));
+        double map = od.get(com.thecarlauncher.car.Elm327Protocol.MANIFOLD);
+        cells[3].setText(Double.isNaN(map) ? "–" : String.format(Locale.US, "%.2f bar",
+                com.thecarlauncher.car.EngineQueries.boost(map, od.get(com.thecarlauncher.car.Elm327Protocol.AIR))));
+        double ex = od.get(com.thecarlauncher.car.Elm327Protocol.EXHAUST);
+        cells[4].setText(temperature(Double.isNaN(ex) ? od.get(com.thecarlauncher.car.Elm327Protocol.CATALYST) : ex));
+        cells[5].setText(percent(od.get(com.thecarlauncher.car.Elm327Protocol.LOAD)));
+        cells[6].setText(temperature(od.get(com.thecarlauncher.car.Elm327Protocol.INTAKE)));
+        cells[7].setText(percent(od.get(com.thecarlauncher.car.Elm327Protocol.FUEL)));
+        double lamp = od.get(com.thecarlauncher.car.Elm327Protocol.LAMP);
+        cells[8].setText(Double.isNaN(lamp) ? "–" : lamp >= 128 ? s("uključena", "on") : s("isključena", "off"));
+    }
+
+    private static String percent(double v) { return Double.isNaN(v) ? "–" : String.format(Locale.US, "%.0f %%", v); }
+
+    /** Stored fault codes and, for a diesel, the trial of the particulate filter requests. Everything here only reads. */
+    private void buildCheck() {
+        final com.thecarlauncher.car.Elm327Link link = com.thecarlauncher.car.Elm327Link.get(act);
+        checkDrawn = link.checkVersion();
+        LinearLayout col = list();
+        String state = link.checkState();
+        if (!state.isEmpty()) row(col, 0, s("Stanje", "Status"), Mib.t(act, state, state), null);
+        List<String> faults = link.faults();
+        row(col, R.drawable.ui_ic_car_s, s("Pročitaj kodove grešaka", "Read the fault codes"),
+                faults == null ? "" : faults.isEmpty() ? s("nema grešaka", "no faults") : String.valueOf(faults.size()), new Runnable() {
+                    public void run() { link.readFaults(); update(); }
+                });
+        if (faults != null) for (String f : faults) row(col, 0, f, null, null);
+        if (com.thecarlauncher.car.Elm327Link.diesel(act)) {
+            if (!com.thecarlauncher.util.AppLog.enabled(act)) {
+                row(col, 0, s("Prvo uključite snimanje", "Switch the recording on first"), s("dodirnite", "tap here"), new Runnable() {
+                    public void run() {
+                        com.thecarlauncher.util.AppLog.setEnabled(act, true);
+                        setPage(CHECK);
+                    }
+                });
+            }
+            row(col, R.drawable.ui_ic_eq, s("Proba DPF upita", "Particulate filter (DPF) query test"), null, new Runnable() {
+                public void run() { link.tryDpf(); update(); }
+            });
+            for (String[] d : link.dpf()) {
+                String v = d[2].equals("ok") ? d[3] : d[2].equals("refused") ? s("odbijeno", "refused") + " " + d[3] : s("bez odgovora", "no answer");
+                row(col, 0, Mib.t(act, d[0], d[0]) + "  ·  " + d[1], v, null);
+            }
+        }
+        TextView hint = Mib.text(act, s("Samo čitanje: ništa se ne briše i ne pokreće. DPF upiti su iz drugih VAG dizela i nisu potvrđeni za ovo vozilo, zato se odgovori prikazuju neobrađeni i upisuju u snimanje dijagnostike.",
+                "Read only: nothing is cleared or started. The DPF queries come from other VAG diesels and are not confirmed for this car, so the answers are shown as they are and written to the diagnostic recording."), 22, Mib.regular(act), Mib.GREY);
+        hint.setSingleLine(false);
+        hint.setPadding(Mib.px(act, 10), Mib.px(act, 6), Mib.px(act, 10), Mib.px(act, 6));
+        col.addView(hint);
+    }
+
     /** A temperature given in degrees C, in the unit chosen under Setup (C or F); "–" when it is not known. */
     private String temperature(double c) {
         if (Double.isNaN(c)) return "–";
@@ -1191,6 +1281,7 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
     public void onHide() {
         LocationTracker.get(act).removeListener(this);
         main.removeCallbacks(ticker);
+        engineView(false);
     }
 
     @Override
@@ -1225,6 +1316,10 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
             refreshLive();
             return;
         }
+        if (page == CHECK) {
+            if (com.thecarlauncher.car.Elm327Link.get(act).checkVersion() != checkDrawn) setPage(CHECK);
+            return;
+        }
         if (trip != null) {
             updateTrip();
             return;
@@ -1253,6 +1348,8 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
                 cells[7].setText(temperature(od.get(com.thecarlauncher.car.Elm327Protocol.OIL)));
                 cells[8].setText(temperature(od.outsideC()));
             }
+        } else if (page == ENGINE) {
+            updateEngine();
         } else if (page == START) {
             cells[0].setText(hm(tc.elapsedMs()));
             cells[1].setText(String.format(Locale.US, "%.1f %s", tc.distance(), du));

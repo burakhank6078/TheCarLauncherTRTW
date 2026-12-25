@@ -379,6 +379,20 @@ public class SettingsScreen extends Screen {
         String chosen = Prefs.str(act, com.thecarlauncher.car.Elm327Link.ADDR, "");
         info(s("Izabrani adapter", "Chosen adapter"), chosen.isEmpty() ? "—"
                 : Prefs.str(act, com.thecarlauncher.car.Elm327Link.NAME, "") + "  " + chosen);
+        section(s("Vrsta goriva", "Fuel type"));
+        final int fuel = Prefs.integer(act, com.thecarlauncher.car.Elm327Link.FUEL, 0);
+        int seen = Prefs.integer(act, com.thecarlauncher.car.Elm327Link.FUEL_SEEN, 0);
+        String[] fuels = {s("Automatski", "Automatic"), s("Benzin", "Petrol"), s("Dizel", "Diesel")};
+        if (seen > 0 && seen < fuels.length) fuels[0] += "  ·  " + fuels[seen];
+        for (int i = 0; i < fuels.length; i++) {
+            final int f = i;
+            choice(fuels[i], fuel == i, new Runnable() {
+                public void run() {
+                    Prefs.put(act, com.thecarlauncher.car.Elm327Link.FUEL, f);
+                    refreshKeep();
+                }
+            });
+        }
         section(s("Upareni uređaji", "Paired devices"));
         for (final String[] d : link.paired()) {
             action(d[0].isEmpty() ? d[1] : d[0], d[1], new Runnable() {
@@ -424,8 +438,8 @@ public class SettingsScreen extends Screen {
             double volts = od.voltage();
             if (!Double.isNaN(volts)) info(Mib.t(act, "Battery", "Battery"), String.format(java.util.Locale.US, "%.1f V", volts));
         }
-        note(s("Samo čitanje: launcher adapteru šalje samo njegove podesive komande i zahteve za trenutne vrednosti (Mode 01), ništa se ne upisuje u vozilo. Kad je kontakt ugašen veza se prekida da adapter ne troši akumulator. Adapter treba prvo da se upari (PIN obično 1234 ili 0000); ako Android ne traži PIN, uparite ga u Bluetooth podešavanjima. Vrednosti koje vozilo ne daje se ne prikazuju.",
-                "Read only: the launcher sends the adapter only its own set-up commands and requests for current values (Mode 01); nothing is written to the car. With the ignition off the link is closed so the adapter does not keep draining the battery. The adapter has to be paired first (the PIN is usually 1234 or 0000); if Android does not ask for a PIN, pair it in the Bluetooth settings. Values the car does not give are not shown."));
+        note(s("Samo čitanje: launcher adapteru šalje samo njegove podesive komande i zahteve za trenutne vrednosti (Mode 01), a na vaš dodir na strani Provera motora i kodove grešaka i probu DPF upita; ništa se ne upisuje u vozilo. Kad je kontakt ugašen veza se prekida da adapter ne troši akumulator. Adapter treba prvo da se upari (PIN obično 1234 ili 0000); ako Android ne traži PIN, uparite ga u Bluetooth podešavanjima. Vrednosti koje vozilo ne daje se ne prikazuju.",
+                "Read only: the launcher sends the adapter only its own set-up commands and requests for current values (Mode 01) and, when you press for them on the Engine check page, the fault codes and the DPF query test; nothing is written to the car. With the ignition off the link is closed so the adapter does not keep draining the battery. The adapter has to be paired first (the PIN is usually 1234 or 0000); if Android does not ask for a PIN, pair it in the Bluetooth settings. Values the car does not give are not shown."));
     }
 
     /**

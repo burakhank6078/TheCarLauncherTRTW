@@ -35,13 +35,17 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 
 | Sürüm | Tarih | Durum |
 | --- | --- | --- |
-| v2.5 | 25 Aralık 2026 | Ünitenin kendi ses işlemcisi (kapalı gelir); araçta denenecek |
+| v2.6 | 25 Aralık 2026 | Motor sayfası, hata kodları ve DPF sorgu denemesi (OBD-II adaptörü ile); araçta denenecek |
+| [v2.5 (build 72)](../../releases/tag/build-72) | 25 Aralık 2026 | Ünitenin kendi ses işlemcisi (kapalı gelir); araçta denenecek |
 | [v2.4 (build 71)](../../releases/tag/build-71) | 25 Aralık 2026 | v2 öncesindeki kararlılık: müzik tuşları ve radyo ayrıldı; araçta denenecek |
 | [v2.3 (build 70)](../../releases/tag/build-70) | 25 Aralık 2026 | Ünitenin kendi aydınlatması, Bluetooth kanalı; araçta denenecek |
 | [v2.2 (build 69)](../../releases/tag/build-69) | 25 Aralık 2026 | Araç testindeki hataların düzeltmeleri; araçta denenecek |
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | 4.5.0 ve öncesi | Ekim – Kasım 2026 | Eski taban |
+
+**v2.6**
+- **Motor sayfası** ve **hata kodu okuma** (Araç ekranı, OBD-II adaptörü açıkken); yakıt türü ayarı; dizeller için **DPF sorgu denemesi**. Yalnızca okuma.
 
 **v2.5**
 - **Ünitenin ses işlemcisi** (Ayarlar → Medya, kapalı gelir): bas / orta / tiz, hazır sesler, balans, fader ve loudness ünitenin kendi çipinde, bütün kaynaklar için.

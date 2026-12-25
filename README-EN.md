@@ -33,13 +33,17 @@ The fork has its own version numbers from v2 on. Full history (in Turkish): [CHA
 
 | Version | Date | State |
 | --- | --- | --- |
-| v2.5 | 25 December 2026 | The unit's own sound processor (off by default); to be tried in the car |
+| v2.6 | 25 December 2026 | Engine page, fault codes and DPF query test (with the OBD-II adapter); to be tried in the car |
+| [v2.5 (build 72)](../../releases/tag/build-72) | 25 December 2026 | The unit's own sound processor (off by default); to be tried in the car |
 | [v2.4 (build 71)](../../releases/tag/build-71) | 25 December 2026 | The stability from before v2: music keys and radio kept apart; to be tried in the car |
 | [v2.3 (build 70)](../../releases/tag/build-70) | 25 December 2026 | The unit's own backlight, Bluetooth channel; to be tried in the car |
 | [v2.2 (build 69)](../../releases/tag/build-69) | 25 December 2026 | Fixes for what the car test found; to be tried in the car |
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 December 2026 | Tried in the car; its faults are addressed in v2.2 |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 December 2026 | Tried in the car; its faults are addressed in v2.2 |
 | 4.5.0 and earlier | October – November 2026 | Old base |
+
+**v2.6**
+- **Engine page** and **reading the fault codes** (Vehicle screen, with the OBD-II adapter on); fuel type setting; a **DPF query test** for diesels. Read only.
 
 **v2.5**
 - **The unit's sound processor** (Setup → Media, off by default): bass / mid / treble, presets, balance, fader and loudness on the unit's own chip, for every source.
