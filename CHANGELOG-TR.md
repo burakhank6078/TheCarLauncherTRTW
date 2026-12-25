@@ -13,6 +13,27 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 
 ---
 
+## 25 Aralık 2026 – v2.5
+**v2.5: ünitenin kendi ses işlemcisi (kapalı gelir)**
+
+Kod derlendi ve birim testlerinden geçti; **araçta henüz denenmedi**. v2.4'teki düzeltmelerin tamamını içerir.
+
+- **Ayarlar → Medya → Ünitenin ses işlemcisi:** açılırsa ton ayarını Android yerine ünitenin kendi ses çipi (PT2313) yapar; bu yüzden
+  radyo, Bluetooth ve USB dahil bütün kaynakları etkilemesi beklenir. Komutlar fabrika ekolayzır uygulamasındakilerle aynıdır.
+- **Yeni ayarlar:** 9 hazır ses, balans, fader ve loudness. Bas / orta / tiz sayfasının görünümü aynıdır; bu modda −7 ile +7 arasında çalışır.
+- **Güvenli tarafta:** kapalıyken ve açılışta üniteye hiçbir şey gönderilmez. Açıkken önce ünitedeki değerler okunur, yalnızca siz bir
+  ayara dokununca komut gider. Ünite cevap vermezse ya da çipi farklıysa Android'in ton ayarı kullanılmaya devam eder.
+- Çip ses ayarını yaparken Android'in ekolayzırı devre dışı kalır; ses iki kez işlenmez.
+- "Üniteye komut göndermeye izin ver" açık olmalı.
+
+**English**
+- Setup → Media → The unit's sound processor (off by default): the tone is done by the unit's own sound chip (PT2313) with the messages of the
+  factory equalizer, so it should reach every source. Adds nine presets, balance, fader and loudness; bass / mid / treble keep their page.
+- Nothing is sent while it is off or at start-up. The unit is asked first and only changed on a key press; without an answer, or with another
+  chip, Android's equalizer goes on as before. **Not tried in the car yet.**
+
+---
+
 ## 25 Aralık 2026 – v2.4
 **v2.4: v2 öncesindeki kararlılık**
 

@@ -28,6 +28,7 @@ import com.thecarlauncher.mib.MibMenu;
 import com.thecarlauncher.nav.NavHelper;
 import com.thecarlauncher.radio.RadioController;
 import com.thecarlauncher.util.DisplayControl;
+import com.thecarlauncher.media.UnitSound;
 import com.thecarlauncher.util.UnitBacklight;
 import com.thecarlauncher.util.HotspotControl;
 import com.thecarlauncher.util.Prefs;
@@ -1233,6 +1234,16 @@ public class SettingsScreen extends Screen {
         action(s("Duboki - Srednji - Visoki", "Bass - Mid - Treble"), toneSummary(), new Runnable() {
             public void run() { act.show(LauncherActivity.SOUND, true); }
         });
+        if (UnitSound.possible()) {
+            sub(s("Zvučni procesor jedinice", "The unit's sound processor"), new Page() {
+                private boolean asked;
+                public void build() {
+                    if (!asked) UnitSound.get(act).ask();
+                    asked = true; // the answer redraws the page: ask only when it opens
+                    buildUnitSound();
+                }
+            });
+        }
         java.util.List<String> mf = MusicLibrary.musicFolders(act);
         action(s("Folderi za muziku", "Music folders"), mf.isEmpty() ? s("Automatski (memorija i USB)", "Automatic (storage and USB)")
                 : mf.size() == 1 ? mf.get(0) : mf.size() + s(" foldera", " folders"), new Runnable() {
@@ -1263,7 +1274,81 @@ public class SettingsScreen extends Screen {
                 intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
     }
 
+    private static final String[][] SOUND_PRESETS = {{"Sopstveni", "Custom"}, {"Normalno", "Normal"}, {"Džez", "Jazz"}, {"Pop", "Pop"},
+            {"Klasika", "Classical"}, {"Rok", "Rock"}, {"Vesti", "News"}, {"Urban", "Urban"}, {"Tehno", "Techno"}};
+
+    /** The factory equalizer's values: preset, balance, fader and loudness for every source. */
+    private void buildUnitSound() {
+        final String page = s("Zvučni procesor jedinice", "The unit's sound processor");
+        final UnitSound u = UnitSound.get(act);
+        final Runnable again = new Runnable() {
+            public void run() {
+                if (!stack.isEmpty() && stack.get(stack.size() - 1).title.equals(page)) refreshKeep();
+            }
+        };
+        u.setListener(again);
+        toggle(s("Koristi zvučni procesor jedinice", "Use the unit's sound processor"), UnitSound.P_USE, false, new Runnable() {
+            public void run() {
+                u.switched();
+                refreshKeep();
+            }
+        });
+        if (!Prefs.bool(act, UnitSound.P_USE, false)) {
+            note(s("Isključeno: tonove podešava Android, samo za zvuk koji on pušta. Uključeno: launcher podešava zvučni procesor same jedinice, kao fabrički ekvilajzer, za sve izvore (radio, Bluetooth, USB).",
+                    "Off: Android does the tone, only for the sound it plays itself. On: the launcher sets the unit's own sound processor, as the factory equalizer does, for every source (radio, Bluetooth, USB)."));
+            return;
+        }
+        if (!Prefs.bool(act, Prefs.TW_COMMANDS, false)) {
+            note(s("Uključite \"Dozvoli slanje komandi jedinici\" u Podešavanja → Vozilo", "Switch on \"Allow sending commands to the unit\" in Setup → Vehicle"));
+            return;
+        }
+        if (!u.active()) {
+            note(u.unavailable() ? s("Jedinica nije odgovorila ili ima drugi zvučni čip. Tonove i dalje podešava Android.",
+                    "The unit did not answer or has another sound chip. Android goes on doing the tone.")
+                    : s("Čeka se jedinica…", "Waiting for the unit…"));
+            return;
+        }
+        final String[] names = new String[SOUND_PRESETS.length];
+        for (int i = 0; i < names.length; i++) names[i] = s(SOUND_PRESETS[i][0], SOUND_PRESETS[i][1]);
+        final int preset = u.get(UnitSound.PRESET);
+        action(s("Zvučni profil", "Sound preset"), preset >= 0 && preset < names.length ? names[preset] : "–", new Runnable() {
+            public void run() {
+                Dialogs.choose(act, s("Zvučni profil", "Sound preset"), names, preset, new Dialogs.Chosen() {
+                    public void onChosen(int i) {
+                        u.setPreset(i);
+                        refreshKeep();
+                    }
+                });
+            }
+        });
+        action(s("Duboki - Srednji - Visoki", "Bass - Mid - Treble"), toneSummary(), new Runnable() {
+            public void run() { act.show(LauncherActivity.SOUND, true); }
+        });
+        placeRow(s("Balans", "Balance"), UnitSound.BALANCE, s("levo", "left"), s("desno", "right"));
+        placeRow(s("Fejder", "Fader"), UnitSound.FADER, s("napred", "front"), s("pozadi", "rear"));
+        checkRowWithAction("Loudness", u.loudness(), new Runnable() {
+            public void run() {
+                u.setLoudness(!u.loudness());
+                refreshKeep();
+            }
+        });
+        note(s("Važi za sve izvore; jedinica sama pamti vrednosti. Pomeranje klizača tona prebacuje na sopstveni profil.",
+                "For every source; the unit keeps the values itself. Moving a tone slider changes to the custom preset."));
+    }
+
+    private void placeRow(String name, final int what, String less, String more) {
+        final UnitSound u = UnitSound.get(act);
+        int v = u.place(what);
+        stepper(name, v == 0 ? "0" : (v < 0 ? less : more) + " " + Math.abs(v), new Runnable() {
+            public void run() { u.setPlace(what, u.place(what) - 1); refreshKeep(); }
+        }, new Runnable() {
+            public void run() { u.setPlace(what, u.place(what) + 1); refreshKeep(); }
+        });
+    }
+
     private String toneSummary() {
+        UnitSound u = UnitSound.get(act);
+        if (u.active()) return sign(u.tone(0)) + " / " + sign(u.tone(1)) + " / " + sign(u.tone(2));
         com.thecarlauncher.media.Tone t = com.thecarlauncher.media.Tone.get(act);
         return sign(t.bass()) + " / " + sign(t.mid()) + " / " + sign(t.treble());
     }

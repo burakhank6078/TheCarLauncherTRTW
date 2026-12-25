@@ -419,6 +419,27 @@ public final class Tr {
         p("Bass", "Bas");
         p("Mid", "Orta");
         p("Treble", "Tiz");
+        p("The unit's sound processor", "Ünitenin ses işlemcisi");
+        p("Use the unit's sound processor", "Ünitenin ses işlemcisini kullan");
+        p("Off: Android does the tone, only for the sound it plays itself. On: the launcher sets the unit's own sound processor, as the factory equalizer does, for every source (radio, Bluetooth, USB).", "Kapalı: ton ayarını Android yapar, yalnızca kendi çaldığı ses için. Açık: launcher, fabrika ekolayzırı gibi ünitenin kendi ses işlemcisini bütün kaynaklar için ayarlar (radyo, Bluetooth, USB).");
+        p("The unit did not answer or has another sound chip. Android goes on doing the tone.", "Ünite cevap vermedi ya da ses çipi farklı. Ton ayarını Android yapmaya devam ediyor.");
+        p("Waiting for the unit…", "Ünite bekleniyor…");
+        p("Sound preset", "Hazır ses");
+        p("Normal", "Normal");
+        p("Jazz", "Caz");
+        p("Pop", "Pop");
+        p("Classical", "Klasik");
+        p("Rock", "Rock");
+        p("News", "Haberler");
+        p("Urban", "Kentsel");
+        p("Techno", "Tekno");
+        p("Balance", "Balans");
+        p("Fader", "Fader");
+        p("left", "sol");
+        p("right", "sağ");
+        p("front", "ön");
+        p("rear", "arka");
+        p("For every source; the unit keeps the values itself. Moving a tone slider changes to the custom preset.", "Bütün kaynaklar için geçerlidir; değerleri ünite kendisi saklar. Bas / orta / tiz kaydırıcısını oynatmak \"Özel\" sese geçirir.");
 
         // ---- Vehicle status ----
         p("Vehicle status", "Araç durumu");

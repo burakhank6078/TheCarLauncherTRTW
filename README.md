@@ -35,12 +35,16 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 
 | Sürüm | Tarih | Durum |
 | --- | --- | --- |
-| v2.4 | 25 Aralık 2026 | v2 öncesindeki kararlılık: müzik tuşları ve radyo ayrıldı; araçta denenecek |
+| v2.5 | 25 Aralık 2026 | Ünitenin kendi ses işlemcisi (kapalı gelir); araçta denenecek |
+| [v2.4 (build 71)](../../releases/tag/build-71) | 25 Aralık 2026 | v2 öncesindeki kararlılık: müzik tuşları ve radyo ayrıldı; araçta denenecek |
 | [v2.3 (build 70)](../../releases/tag/build-70) | 25 Aralık 2026 | Ünitenin kendi aydınlatması, Bluetooth kanalı; araçta denenecek |
 | [v2.2 (build 69)](../../releases/tag/build-69) | 25 Aralık 2026 | Araç testindeki hataların düzeltmeleri; araçta denenecek |
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | 4.5.0 ve öncesi | Ekim – Kasım 2026 | Eski taban |
+
+**v2.5**
+- **Ünitenin ses işlemcisi** (Ayarlar → Medya, kapalı gelir): bas / orta / tiz, hazır sesler, balans, fader ve loudness ünitenin kendi çipinde, bütün kaynaklar için.
 
 **v2.4**
 - Önceki / sonraki tuşları, radyo launcher'dan açılmadıysa artık radyoda **istasyon araması başlatmaz**; açılışta üniteye daha az dokunulur.
@@ -133,6 +137,7 @@ Ayrıntılı geçmiş: [CHANGELOG-TR.md](CHANGELOG-TR.md). Protokol notları: [d
 | Gezi sayfaları, yolculuk geçmişi, lastik basıncı | Çalışıyor |
 | Radyo (fabrika tuneri) | Çalışıyor; fabrika radyonun logo veritabanı henüz okunmuyor |
 | Ekran parlaklığı (farlara göre) | **Yeni** (v2.2), araçta denenecek |
+| Ünitenin ses işlemcisi | **Yeni** (v2.5, kapalı gelir), araçta denenecek |
 | Radyo, fabrika uygulaması açılmadan | **Yeni** (v2), araçta denenecek |
 | Ambiyans şeridi (BLE) | Çalışıyor (telefonun Bluetooth'u kapalı olmalı); bölge parlaklıkları v2.2'de düzeltildi, araçta denenecek |
 | Kapı / kemer uyarısı | Çalışıyor |

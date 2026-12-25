@@ -17,6 +17,7 @@ import android.widget.TextView;
 import com.thecarlauncher.LauncherActivity;
 import com.thecarlauncher.R;
 import com.thecarlauncher.media.Tone;
+import com.thecarlauncher.media.UnitSound;
 import com.thecarlauncher.mib.Mib;
 
 /** MIB "Duboki - Srednji - Visoki": three vertical tone sliders, -9…+9, with + / − keys. */
@@ -54,7 +55,8 @@ public class SoundScreen extends Screen {
         reset.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Tone.get(act).reset();
+                if (UnitSound.get(act).active()) UnitSound.get(act).resetTone();
+                else Tone.get(act).reset();
                 refresh();
             }
         });
@@ -136,6 +138,11 @@ public class SoundScreen extends Screen {
     }
 
     private void setValue(int idx, int v) {
+        if (UnitSound.get(act).active()) { // the unit's own sound processor, for every source
+            UnitSound.get(act).setTone(idx, v);
+            refresh();
+            return;
+        }
         Tone t = Tone.get(act);
         int[] cur = {t.bass(), t.mid(), t.treble()};
         cur[idx] = v;
@@ -144,6 +151,11 @@ public class SoundScreen extends Screen {
     }
 
     private void refresh() {
+        UnitSound u = UnitSound.get(act);
+        if (u.active()) {
+            for (int i = 0; i < 3; i++) sliders[i].setValue(u.tone(i));
+            return;
+        }
         Tone t = Tone.get(act);
         sliders[0].setValue(t.bass());
         sliders[1].setValue(t.mid());
@@ -152,6 +164,11 @@ public class SoundScreen extends Screen {
 
     @Override
     public void onShow() {
+        UnitSound.get(act).setListener(new Runnable() {
+            @Override
+            public void run() { refresh(); }
+        });
+        UnitSound.get(act).ask();
         refresh();
     }
 

@@ -89,6 +89,11 @@ public final class Tone {
         this.mid = clamp(mid);
         this.treble = clamp(treble);
         Prefs.of(app).edit().putInt(P_BASS, this.bass).putInt(P_MID, this.mid).putInt(P_TREBLE, this.treble).apply();
+        unitChanged();
+    }
+
+    /** Puts the tones on the equalizers; also when the unit's own processor takes the tone over or gives it back. */
+    void unitChanged() {
         if (!flat()) {
             for (Integer id : new ArrayList<>(pending)) create(id);
             pending.clear();
@@ -101,7 +106,7 @@ public final class Tone {
 
     private static int clamp(int v) { return Math.max(MIN, Math.min(MAX, v)); }
 
-    private boolean flat() { return bass == 0 && mid == 0 && treble == 0; }
+    private boolean flat() { return bass == 0 && mid == 0 && treble == 0 || UnitSound.owns(app); }
 
     /**
      * Hooks the tone control onto an audio session (the built-in player's). With all tones at 0 no
@@ -170,7 +175,7 @@ public final class Tone {
      */
     private void apply(Equalizer e) {
         short[] range = e.getBandLevelRange();
-        boolean flat = bass == 0 && mid == 0 && treble == 0;
+        boolean flat = flat();
         for (short b = 0; b < e.getNumberOfBands(); b++) {
             double f = Math.log10(Math.max(20, e.getCenterFreq(b) / 1000.0));
             double lb = Math.log10(80), lm = Math.log10(1000), lt = Math.log10(10000);
