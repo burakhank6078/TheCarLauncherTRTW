@@ -74,7 +74,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/w/out" || exit 0
           mogrify -format jpg -quality 82 *.png emu/*.png 2>/dev/null && rm -f *.png emu/*.png || true
-          tail -n 4000 log-screens.txt > log-screens-tail.txt 2>/dev/null; rm -f log-screens.txt log-monkey.txt log-update.txt
+          [ -f log-screens.txt ] && tail -n 4000 log-screens.txt > log-screens-tail.txt; rm -f log-screens.txt log-monkey.txt log-update.txt
           tar czf ../out.tgz .
           base64 -w0 ../out.tgz > ../b64
           jq -n --rawfile c ../b64 '{content:$c,encoding:"base64"}' > ../blob.json

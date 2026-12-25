@@ -1,2 +1,3 @@
 Adding a line here and pushing it starts the emulator test (date, what is tested).
 2026-12-25 v2.5: general test with the sound processor and the backlight
+2026-12-25 v2.5: once more, the results of the update part were not handed over
