@@ -1228,6 +1228,33 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
                         setPage(SERVICE);
                     }
                 });
+        String battery = cd.batteryDate() > 0 ? CarData.date(cd.batteryDate()) : s("unesite", "enter");
+        if (cd.batteryMonths() > 0) battery += "  ·  " + months(cd.batteryMonths());
+        row(col, R.drawable.ui_ic_clock, s("Akumulator zamenjen", "Battery replaced on"), battery, new Runnable() {
+            public void run() {
+                Dialogs.date(act, cd.batteryDate(), new Dialogs.DatePicked() {
+                    public void onDate(long t) {
+                        cd.setBatteryDate(t);
+                        setPage(SERVICE);
+                    }
+                });
+            }
+        });
+        String belt = cd.beltKm() > 0 ? km(cd.beltKm()) : s("unesite", "enter");
+        if (cd.beltKm() > 0 && cd.hasOdometer() && cd.odometer() >= cd.beltKm()) {
+            belt += "  ·  +" + km(cd.odometer() - cd.beltKm()); // driven since
+        }
+        row(col, R.drawable.ui_ic_eq, s("Zupčasti kaiš zamenjen na", "Timing belt replaced at"), belt, new Runnable() {
+            public void run() {
+                Dialogs.number(act, s("Zupčasti kaiš zamenjen na (km)", "Timing belt replaced at (km)"), "120000",
+                        cd.beltKm() > 0 ? String.valueOf(cd.beltKm()) : null, new Dialogs.NumberEntered() {
+                            public void onNumber(double v) {
+                                cd.setBeltKm(v);
+                                setPage(SERVICE);
+                            }
+                        });
+            }
+        });
         row(col, R.drawable.ui_ic_flag, s("Registracija ističe", "Registration expires"),
                 cd.registrationDate() > 0 ? CarData.date(cd.registrationDate()) : "–", new Runnable() {
                     public void run() {

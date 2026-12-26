@@ -13,6 +13,18 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 
 ---
 
+## 26 Aralık 2026 – v2.10
+**v2.10: akü ve triger kaydı**
+
+- Araç → **Bakım** sayfasında iki yeni satır: **Akü değişim tarihi** (yanında kaç aylık olduğu) ve **Triger değişimi** (km; kilometre
+  girilmişse değişimden beri gidilen yol). Yalnızca kayıttır, uyarı vermez. Ayar yedeğine de girer.
+
+**English**
+- Vehicle → Service: the date the battery was replaced (with its age) and the odometer at the last timing belt change (with the distance
+  driven since). Records only, no reminders.
+
+---
+
 ## 26 Aralık 2026 – v2.9
 **v2.9: eski ambiyans geri geldi, OBD rafa kalktı**
 

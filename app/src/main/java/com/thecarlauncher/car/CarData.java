@@ -193,6 +193,31 @@ public final class CarData {
 
     public void setOilDueDate(long t) { Prefs.of(c).edit().putLong(P_OIL_DATE, t).apply(); }
 
+    private static final String P_BATTERY_DATE = "car_battery_date", P_BELT_KM = "car_belt_km";
+
+    /** When the battery was last replaced (0 = not entered). A record only; nothing reminds of it. */
+    public long batteryDate() { return Prefs.of(c).getLong(P_BATTERY_DATE, 0); }
+
+    public void setBatteryDate(long t) { Prefs.of(c).edit().putLong(P_BATTERY_DATE, t).apply(); }
+
+    /** The odometer at the last timing belt change in km (0 = not entered). A record only; nothing reminds of it. */
+    public long beltKm() { return Prefs.of(c).getLong(P_BELT_KM, 0); }
+
+    public void setBeltKm(double km) { Prefs.of(c).edit().putLong(P_BELT_KM, Math.max(0, Math.round(km))).apply(); }
+
+    /** Full months from one day to another, -1 when the first is the later one (the unit's clock may be wrong). */
+    static int monthsBetween(long from, long to) {
+        if (from > to) return -1;
+        Calendar a = Calendar.getInstance(), b = Calendar.getInstance();
+        a.setTimeInMillis(from);
+        b.setTimeInMillis(to);
+        int m = (b.get(Calendar.YEAR) - a.get(Calendar.YEAR)) * 12 + b.get(Calendar.MONTH) - a.get(Calendar.MONTH);
+        return b.get(Calendar.DAY_OF_MONTH) < a.get(Calendar.DAY_OF_MONTH) ? Math.max(0, m - 1) : m;
+    }
+
+    /** The battery's age in full months, -1 when it cannot be told. */
+    public int batteryMonths() { return batteryDate() <= 0 ? -1 : monthsBetween(batteryDate(), System.currentTimeMillis()); }
+
     public long registrationDate() { return Prefs.of(c).getLong(P_REG_DATE, 0); }
 
     public void setRegistrationDate(long t) { Prefs.of(c).edit().putLong(P_REG_DATE, t).apply(); }

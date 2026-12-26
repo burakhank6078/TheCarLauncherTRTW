@@ -35,7 +35,8 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 
 | Sürüm | Tarih | Durum |
 | --- | --- | --- |
-| v2.9 | 26 Aralık 2026 | Ambiyans şeridi build 60 haline döndü; ELM327 OBD-II ve DPF rafa kalktı |
+| v2.10 | 26 Aralık 2026 | Bakım sayfasında akü değişim tarihi ve triger değişim kilometresi |
+| [v2.9 (build 76)](../../releases/tag/build-76) | 26 Aralık 2026 | Ambiyans şeridi build 60 haline döndü; ELM327 OBD-II ve DPF rafa kalktı |
 | [v2.8 (build 75)](../../releases/tag/build-75) | 26 Aralık 2026 | Ambiyans şeridi: renk değişince parlama ve farları izleme; araçta denenecek |
 | [v2.7 (build 74)](../../releases/tag/build-74) | 26 Aralık 2026 | Bluetooth müziğinde süre çubuğu, albüm kapağı araması; araçta denenecek |
 | [v2.6 (build 73)](../../releases/tag/build-73) | 25 Aralık 2026 | Motor sayfası, hata kodları ve DPF sorgu denemesi (OBD-II adaptörü ile); araçta denenecek |
@@ -46,6 +47,9 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | 4.5.0 ve öncesi | Ekim – Kasım 2026 | Eski taban |
+
+**v2.10**
+- Bakım sayfasında **akü değişim tarihi** ve **triger değişimi (km)**.
 
 **v2.9**
 - Ambiyans şeridi **v2 öncesi (build 60)** haline döndü.

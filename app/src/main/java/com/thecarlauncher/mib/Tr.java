@@ -619,6 +619,9 @@ public final class Tr {
         p("Service done today", "Bakım bugün yapıldı");
         p("+15,000 km / +1 yr", "+15.000 km / +1 yıl");
         p("Next service scheduled", "Sonraki bakım planlandı");
+        p("Battery replaced on", "Akü değişim tarihi");
+        p("Timing belt replaced at", "Triger değişimi");
+        p("Timing belt replaced at (km)", "Triger değişimi (km)");
         p("Registration expires", "Muayene tarihi");
         p("Winter tyres fitted", "Kış lastiği takılı");
         p("Winter tyre reminder (1 Nov – 1 Apr)", "Kış lastiği hatırlatıcısı (1 Kas – 1 Nis)");

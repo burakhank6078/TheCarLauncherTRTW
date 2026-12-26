@@ -33,7 +33,8 @@ The fork has its own version numbers from v2 on. Full history (in Turkish): [CHA
 
 | Version | Date | State |
 | --- | --- | --- |
-| v2.9 | 26 December 2026 | Ambient strip back to build 60; ELM327 OBD-II and DPF laid aside |
+| v2.10 | 26 December 2026 | Battery replacement date and timing belt odometer on the Service page |
+| [v2.9 (build 76)](../../releases/tag/build-76) | 26 December 2026 | Ambient strip back to build 60; ELM327 OBD-II and DPF laid aside |
 | [v2.8 (build 75)](../../releases/tag/build-75) | 26 December 2026 | Ambient strip: flash on a new colour, following the headlights; to be tried in the car |
 | [v2.7 (build 74)](../../releases/tag/build-74) | 26 December 2026 | Song time of Bluetooth music, cover lookup; to be tried in the car |
 | [v2.6 (build 73)](../../releases/tag/build-73) | 25 December 2026 | Engine page, fault codes and DPF query test (with the OBD-II adapter); to be tried in the car |
@@ -44,6 +45,9 @@ The fork has its own version numbers from v2 on. Full history (in Turkish): [CHA
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 December 2026 | Tried in the car; its faults are addressed in v2.2 |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 December 2026 | Tried in the car; its faults are addressed in v2.2 |
 | 4.5.0 and earlier | October – November 2026 | Old base |
+
+**v2.10**
+- **Battery replacement date** and **timing belt change (km)** on the Service page.
 
 **v2.9**
 - The ambient strip works as **before v2 (build 60)** again.
