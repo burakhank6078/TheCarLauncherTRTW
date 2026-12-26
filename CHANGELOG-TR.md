@@ -13,6 +13,21 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 
 ---
 
+## 26 Aralık 2026 – v2.11
+**v2.11: "Telefonunuzu unutmayın"**
+
+Derlendi ve birim testlerinden geçti; **araçta henüz denenmedi**.
+
+- Kontak kapanınca MIB 3'teki gibi **"Telefonunuzu unutmayın"** penceresi; yolculuk özeti (mesafe, süre, hız, tüketim, sürüş puanı) aynı
+  pencerede altında. Kısa yolculukta özet yoksa yalnızca hatırlatma görünür.
+- Ayarlar → Araç → **Telefon hatırlatması**: Her zaman / Telefon bağlıysa / Kapalı.
+
+**English**
+- When the ignition goes off: "Don't forget your phone", as on MIB 3, with the trip summary below it in the same pop-up. Setup → Vehicle →
+  Phone reminder: always, if a phone is connected, or off. **Not tried in the car yet.**
+
+---
+
 ## 26 Aralık 2026 – v2.10
 **v2.10: akü ve triger kaydı; v2 serisi ana dalda**
 

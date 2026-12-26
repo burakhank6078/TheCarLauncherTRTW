@@ -82,6 +82,12 @@ public final class CarEventsLogic {
         weakWarned = faultWarned = restTaken = false;
     }
 
+    /** When the reminder of the phone shows. */
+    public static final int PHONE_OFF = 0, PHONE_CONNECTED = 1, PHONE_ALWAYS = 2;
+
+    /** True when the driver is to be reminded of the phone; seen: a phone was connected while the ignition was on. */
+    public static boolean phoneWanted(int mode, boolean seen) { return mode == PHONE_ALWAYS || mode == PHONE_CONNECTED && seen; }
+
     /** The clock screen shows once the ignition has been off for a few seconds, until it is touched or the ignition comes on. */
     public static boolean standbyWanted(boolean enabled, int ign, long offForMs, boolean dismissed) {
         return enabled && ign == 0 && offForMs >= 8000 && !dismissed;

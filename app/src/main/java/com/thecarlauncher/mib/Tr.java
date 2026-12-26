@@ -746,6 +746,12 @@ public final class Tr {
         p("Silver", "Gümüş");
         p("Warm white", "Sıcak beyaz");
         p("Cool white", "Soğuk beyaz");
+        p("Don't forget your phone", "Telefonunuzu unutmayın");
+        p("Check that you have your phone with you.", "Telefonunuzu yanınıza aldığınızdan emin olun.");
+        p("Phone reminder", "Telefon hatırlatması");
+        p("Always", "Her zaman");
+        p("If a phone is connected", "Telefon bağlıysa");
+        p("When the ignition goes off: \"Don't forget your phone\", together with the trip summary. Only shows while the launcher is on screen.", "Kontak kapanınca: yolculuk özetiyle birlikte \"Telefonunuzu unutmayın\". Yalnızca launcher ekrandayken görünür.");
         p("Trip finished", "Yolculuk bitti");
         p("hard braking", "sert fren");
         p("hard acceleration", "sert kalkış");

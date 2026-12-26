@@ -44,12 +44,19 @@ public final class CarEvents {
         final List<String> lines;
         final int mark;
         final long at;
+        /** What to show with the ignition on again (null: nothing), instead of a reminder that has come too late. */
+        final Notice later;
+        final boolean onlyOff;
 
-        Notice(String title, List<String> lines, int mark, long at) {
+        Notice(String title, List<String> lines, int mark, long at) { this(title, lines, mark, at, false, null); }
+
+        Notice(String title, List<String> lines, int mark, long at, boolean onlyOff, Notice later) {
             this.title = title;
             this.lines = lines;
             this.mark = mark;
             this.at = at;
+            this.onlyOff = onlyOff;
+            this.later = later;
         }
     }
 
@@ -64,6 +71,8 @@ public final class CarEvents {
     private long offSince, lastShown, uiSpeedAt;
     private float uiKmh;
     private boolean dismissed, standbyOn, manual;
+    /** A phone was connected since the ignition came on. */
+    private boolean phoneSeen;
 
     private CarEvents() {}
 
@@ -130,7 +139,13 @@ public final class CarEvents {
         switch (e) {
             case IGNITION_OFF: {
                 TripCore.Trip t = TripLog.get(c).finishNow(); // the trip always ends here, the summary only when it is wanted
-                if (events && t != null) queue(Mib.t(c, "Vožnja završena", "Trip finished"), tripLines(c, t), VehicleScreen.Mark.OK, now);
+                Notice trip = events && t != null ? new Notice(Mib.t(c, "Vožnja završena", "Trip finished"), tripLines(c, t), VehicleScreen.Mark.OK, now) : null;
+                if (CarEventsLogic.phoneWanted(Prefs.integer(c, Prefs.PHONE_REMINDER, CarEventsLogic.PHONE_ALWAYS), phoneSeen)) {
+                    add(new Notice(Mib.t(c, "Ne zaboravite telefon", "Don't forget your phone"), phoneLines(c, trip), VehicleScreen.Mark.OK, now, true, trip));
+                } else if (trip != null) {
+                    add(trip);
+                }
+                phoneSeen = false;
                 break;
             }
             case WEAK_BATTERY:
@@ -158,7 +173,11 @@ public final class CarEvents {
     }
 
     private void queue(String title, List<String> lines, int mark, long now) {
-        pending.add(new Notice(title, lines, mark, now));
+        add(new Notice(title, lines, mark, now));
+    }
+
+    private void add(Notice n) {
+        pending.add(n);
         while (pending.size() > MAX_PENDING) pending.remove(0);
     }
 
@@ -171,15 +190,34 @@ public final class CarEvents {
         for (int i = pending.size() - 1; i >= 0; i--) if (now - pending.get(i).at > KEEP_MS) pending.remove(i);
         if (!pending.isEmpty() && now - lastShown >= NOTICE_MS + 600) {
             Notice n = pending.remove(0);
-            lastShown = now;
-            sink.notice(n.title, n.lines, n.mark, NOTICE_MS);
+            if (n.onlyOff && VehicleState.get().ignition() == 1) n = n.later; // back in the car
+            if (n != null) {
+                lastShown = now;
+                sink.notice(n.title, n.lines, n.mark, NOTICE_MS);
+            }
         }
         int ign = VehicleState.get().ignition();
+        // the same as the Bluetooth sign in the status bar
+        if (ign == 1 && !phoneSeen) {
+            phoneSeen = com.thecarlauncher.media.PhoneStatus.get(c).connected() || com.thecarlauncher.media.MediaHub.get(c).isBluetooth();
+        }
         boolean want = manual || CarEventsLogic.standbyWanted(Prefs.bool(c, Prefs.STANDBY_CLOCK, true), ign, offSince == 0 ? 0 : now - offSince, dismissed);
         if (want != standbyOn) {
             standbyOn = want;
             sink.standby(want);
         }
+    }
+
+    /** Under the phone reminder: the trip that has just ended, or a short line when there was none. */
+    private static List<String> phoneLines(Context c, Notice trip) {
+        List<String> out = new ArrayList<>();
+        if (trip == null) {
+            out.add(Mib.t(c, "Proverite da li ste poneli telefon.", "Check that you have your phone with you."));
+            return out;
+        }
+        out.addAll(trip.lines);
+        out.set(0, trip.title + "  ·  " + trip.lines.get(0));
+        return out;
     }
 
     /** The lines of the trip summary: distance and time, speeds, consumption and cost, the driving score. */

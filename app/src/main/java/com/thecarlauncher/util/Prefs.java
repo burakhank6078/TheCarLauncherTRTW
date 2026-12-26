@@ -53,6 +53,8 @@ public final class Prefs {
     public static final String RADIO_INTERNAL = "radio_internal";
     /** Trip summary when the ignition goes off and the battery warnings (default on). */
     public static final String CAR_EVENTS = "car_events";
+    /** "Don't forget your phone" when the ignition goes off: CarEventsLogic.PHONE_*, default always. */
+    public static final String PHONE_REMINDER = "phone_reminder";
     /** The clock screen after the ignition has been off for a few seconds (default on). */
     public static final String STANDBY_CLOCK = "standby_clock";
     /** The clock screen is shown dimmer while the headlights are on (default off, so it keeps the MIB look). */

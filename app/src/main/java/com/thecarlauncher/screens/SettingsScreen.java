@@ -2291,6 +2291,11 @@ public class SettingsScreen extends Screen {
         toggle(s("Obaveštenja o vozilu (kraj vožnje, akumulator)", "Car notices (trip summary, battery)"), Prefs.CAR_EVENTS, true, null);
         note(s("Kad se kontakt ugasi: sažetak vožnje sa ocenom. Upozorenje za slab akumulator ili punjenje. Radi uz podatke iz OBD-a. Vožnja se zatvara i akumulator beleži u pozadini; poruka nastala dok je druga aplikacija ispred prikazuje se kad se launcher vrati (u roku od pola sata).",
                 "When the ignition goes off: a trip summary with a driving score. A warning for a weak battery or a charging fault. Needs the OBD data. The trip is closed and the battery noted in the background; a notice made while another app is in front appears when the launcher is back (within half an hour)."));
+        autoChoice(s("Podsetnik za telefon", "Phone reminder"), Prefs.PHONE_REMINDER, com.thecarlauncher.car.CarEventsLogic.PHONE_ALWAYS,
+                new int[]{com.thecarlauncher.car.CarEventsLogic.PHONE_ALWAYS, com.thecarlauncher.car.CarEventsLogic.PHONE_CONNECTED, com.thecarlauncher.car.CarEventsLogic.PHONE_OFF},
+                new String[]{s("Uvek", "Always"), s("Ako je telefon povezan", "If a phone is connected"), s("Isključeno", "Off")});
+        note(s("Kad se kontakt ugasi: \"Ne zaboravite telefon\", zajedno sa sažetkom vožnje. Prikazuje se samo dok je launcher na ekranu.",
+                "When the ignition goes off: \"Don't forget your phone\", together with the trip summary. Only shows while the launcher is on screen."));
         toggle(s("Ekran sa satom kad je kontakt ugašen", "Clock screen when the ignition is off"), Prefs.STANDBY_CLOCK, true, null);
         note(s("Kao stanje mirovanja MIB jedinica: crn ekran sa velikim satom nekoliko sekundi nakon gašenja kontakta. Dodir vraća launcher. Svetlina se ne menja.",
                 "Like the standby of a MIB unit: a black screen with a big clock a few seconds after the ignition goes off. A touch brings the launcher back. The brightness is not changed."));

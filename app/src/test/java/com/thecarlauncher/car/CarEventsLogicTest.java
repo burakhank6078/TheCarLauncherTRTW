@@ -94,6 +94,14 @@ public class CarEventsLogicTest {
     }
 
     @Test
+    public void thePhoneReminder() {
+        assertTrue(CarEventsLogic.phoneWanted(CarEventsLogic.PHONE_ALWAYS, false));
+        assertTrue(CarEventsLogic.phoneWanted(CarEventsLogic.PHONE_CONNECTED, true));
+        assertFalse(CarEventsLogic.phoneWanted(CarEventsLogic.PHONE_CONNECTED, false));
+        assertFalse(CarEventsLogic.phoneWanted(CarEventsLogic.PHONE_OFF, true));
+    }
+
+    @Test
     public void theClockScreenWaitsForTheIgnitionToStayOff() {
         assertFalse(CarEventsLogic.standbyWanted(true, 0, 3000, false));
         assertTrue(CarEventsLogic.standbyWanted(true, 0, 8000, false));

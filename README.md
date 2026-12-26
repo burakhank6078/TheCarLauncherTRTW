@@ -36,6 +36,7 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 
 | Sürüm | Tarih | Durum |
 | --- | --- | --- |
+| v2.11 | 26 Aralık 2026 | Kontak kapanınca "Telefonunuzu unutmayın" ve yolculuk özeti; araçta denenecek |
 | [v2.10 (build 78)](../../releases/tag/build-78) | 26 Aralık 2026 | **Ana dalda (`main`)**: akü ve triger değişim kaydı; öykünücüde komple test edildi |
 | [v2.9 (build 76)](../../releases/tag/build-76) | 26 Aralık 2026 | Ambiyans şeridi build 60 haline döndü; ELM327 OBD-II ve DPF rafa kalktı |
 | [v2.8 (build 75)](../../releases/tag/build-75) | 26 Aralık 2026 | Ambiyans şeridi: renk değişince parlama ve farları izleme; v2.9'da geri alındı |
@@ -48,6 +49,9 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | 4.5.0 ve öncesi | Ekim – Kasım 2026 | Eski taban |
+
+**v2.11**
+- Kontak kapanınca **"Telefonunuzu unutmayın"**, yolculuk özetiyle aynı pencerede.
 
 **v2.10**
 - Bakım sayfasında **akü değişim tarihi** ve **triger değişimi (km)**.
