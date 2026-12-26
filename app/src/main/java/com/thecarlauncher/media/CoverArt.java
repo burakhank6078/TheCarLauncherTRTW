@@ -30,7 +30,7 @@ public final class CoverArt {
     public interface Listener { void onCover(); }
 
     private static final int MAX_MEM = 12;
-    private static final long RETRY_MS = 10 * 60_000L;
+    private static final long RETRY_MS = 10 * 60_000L, OFFLINE_RETRY_MS = 30_000L;
 
     private static CoverArt instance;
 
@@ -73,6 +73,7 @@ public final class CoverArt {
 
     private void load(String key, String artist, String title) {
         Bitmap b = null;
+        boolean offline = false;
         File f = file(key);
         try {
             if (f.exists()) b = BitmapFactory.decodeFile(f.getPath());
@@ -89,13 +90,16 @@ public final class CoverArt {
                     }
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable e) {
+            offline = true; // no connection, or not yet: asked again soon
+            com.thecarlauncher.util.AppLog.d(app, "COVER", "lookup failed: " + e.getClass().getSimpleName());
         }
         final Bitmap res = b;
+        if (res == null && !offline) com.thecarlauncher.util.AppLog.d(app, "COVER", "nothing found");
         synchronized (this) {
             loading.remove(key);
             if (res != null) mem.put(key, res);
-            else missed.put(key, System.currentTimeMillis());
+            else missed.put(key, System.currentTimeMillis() - (offline ? RETRY_MS - OFFLINE_RETRY_MS : 0));
         }
         if (res != null) {
             main.post(new Runnable() {
@@ -108,36 +112,51 @@ public final class CoverArt {
     }
 
     /** Cover image URL: artist + title first, then the title alone (artist is often a channel name). */
-    private static String lookup(String artist, String title) {
+    private static String lookup(String artist, String title) throws Exception {
+        Exception down = null;
         String clean = title.replaceAll("(?i)\\(.*?(official|video|audio|lyrics|spot).*?\\)|\\[.*?\\]", " ").trim();
         String[] queries = artist != null && !artist.trim().isEmpty()
                 ? new String[]{artist.trim() + " " + clean, clean} : new String[]{clean};
         for (String q : queries) {
-            String u = deezer(q);
-            if (u == null) u = itunes(q);
+            String u = null;
+            try {
+                u = deezer(q);
+            } catch (java.io.IOException e) {
+                down = e;
+            }
+            try {
+                if (u == null) u = itunes(q);
+            } catch (java.io.IOException e) {
+                down = e;
+            }
             if (u != null) return u;
         }
+        if (down != null) throw down;
         return null;
     }
 
-    private static String deezer(String q) {
+    private static String deezer(String q) throws java.io.IOException {
         try {
             JSONArray d = new JSONObject(text("https://api.deezer.com/search?limit=1&q=" + enc(q))).optJSONArray("data");
             if (d == null || d.length() == 0) return null;
             JSONObject album = d.getJSONObject(0).optJSONObject("album");
             String u = album == null ? null : album.optString("cover_xl", null);
             return u == null || u.isEmpty() ? null : u;
+        } catch (java.io.IOException e) {
+            throw e;
         } catch (Throwable e) {
             return null;
         }
     }
 
-    private static String itunes(String q) {
+    private static String itunes(String q) throws java.io.IOException {
         try {
             JSONArray r = new JSONObject(text("https://itunes.apple.com/search?entity=song&limit=1&term=" + enc(q))).optJSONArray("results");
             if (r == null || r.length() == 0) return null;
             String u = r.getJSONObject(0).optString("artworkUrl100", null);
             return u == null || u.isEmpty() ? null : u.replace("100x100bb", "600x600bb");
+        } catch (java.io.IOException e) {
+            throw e;
         } catch (Throwable e) {
             return null;
         }

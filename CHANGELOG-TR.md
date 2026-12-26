@@ -13,6 +13,29 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 
 ---
 
+## 26 Aralık 2026 – v2.7
+**v2.7: medya ekranında süre çubuğu ve albüm kapağı**
+
+Ünitenin ses işlemcisi (v2.5) araçta denendi ve çalışıyor. Aşağıdaki düzeltmeler derlendi ve birim testlerinden geçti;
+**araçta henüz denenmedi**.
+
+- **Süre çubuğu (Bluetooth):** ünitenin Bluetooth uygulaması süreyi bildirmezse, hep aynı değeri verirse ya da önceki şarkınınkini
+  bırakırsa launcher süreyi kendisi sayar; yeni şarkıda sıfırdan başlar, duraklatınca durur.
+- Bildirilen uzunluk şarkıya uymuyorsa yanlış kalan süre yerine "--:--" görünür; saniye cinsinden gelen uzunluk doğru okunur.
+- Ünitenin Bluetooth uygulaması birden çok oturum açtığında, son haber veren oturum hemen izlenir.
+- **Albüm kapağı:** internet o an yoksa arama 10 dakika yerine 30 saniye sonra yeniden denenir. Kendi kapağı olmayan USB şarkılarında da
+  (sanatçı adı varsa) kapak internetten aranır. Kapak araması için ünitenin internete bağlı olması gerekir.
+- Tanılama kaydına, Bluetooth uygulamasının süre ve kapak için ne bildirdiği eklendi (şarkı adı yazılmaz).
+
+**English**
+- The unit's sound processor (v2.5) was tried in the car and works.
+- Bluetooth songs: the launcher counts the time itself when the unit's Bluetooth app reports none, a stuck one or the last song's; a length that
+  does not fit the song is no longer shown. Of several sessions of that app the one with the latest news is followed at once.
+- Covers: a lookup that failed for lack of internet is repeated after 30 seconds; USB songs without a picture are looked up too.
+  **Not tried in the car yet.**
+
+---
+
 ## 25 Aralık 2026 – v2.6
 **v2.6: motor sayfası ve DPF sorgu denemesi (OBD-II adaptörü ile)**
 

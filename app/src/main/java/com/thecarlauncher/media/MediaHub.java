@@ -70,6 +70,7 @@ public final class MediaHub {
     private final Runnable notifier = new Runnable() {
         @Override
         public void run() {
+            if (sessionSong()) logSong(sessionPosition()); // the clock hears of every change, also with no page open
             for (Listener l : listeners) l.onMediaChanged();
         }
     };
@@ -264,6 +265,7 @@ public final class MediaHub {
     private void sync(List<MediaController> list) {
         if (list == null) return;
         for (MediaController mc : list) log("session " + mc.getPackageName() + actions(mc));
+        watchTwins(list);
         List<String> seen = new ArrayList<>();
         for (MediaController mc : list) {
             String pkg = mc.getPackageName();
@@ -290,13 +292,66 @@ public final class MediaHub {
         notifyChanged();
     }
 
-    private static long changedAt(MediaController mc) {
+    /** Sessions of an app that has several open: all are listened to, as any of them may turn out to be the live one. */
+    private final Map<MediaSession.Token, MediaController> twins = new LinkedHashMap<>();
+    private final Map<MediaSession.Token, MediaController.Callback> twinCallbacks = new LinkedHashMap<>();
+    /** When each of them last said anything. */
+    private final Map<MediaSession.Token, Long> heardAt = new LinkedHashMap<>();
+
+    private void watchTwins(List<MediaController> list) {
+        Map<String, Integer> count = new LinkedHashMap<>();
+        for (MediaController mc : list) {
+            Integer n = count.get(mc.getPackageName());
+            count.put(mc.getPackageName(), n == null ? 1 : n + 1);
+        }
+        List<MediaSession.Token> there = new ArrayList<>();
+        for (MediaController mc : list) {
+            final String pkg = mc.getPackageName();
+            if (pkg == null || pkg.equals(app.getPackageName()) || count.get(pkg) < 2) continue;
+            final MediaSession.Token token = mc.getSessionToken();
+            there.add(token);
+            if (twins.containsKey(token)) continue;
+            MediaController.Callback cb = new MediaController.Callback() {
+                @Override
+                public void onPlaybackStateChanged(PlaybackState state) { heard(pkg, token); }
+
+                @Override
+                public void onMetadataChanged(MediaMetadata metadata) { heard(pkg, token); }
+            };
+            twins.put(token, mc);
+            twinCallbacks.put(token, cb);
+            mc.registerCallback(cb, main);
+        }
+        for (MediaSession.Token t : new ArrayList<>(twins.keySet())) {
+            if (there.contains(t)) continue;
+            twins.remove(t).unregisterCallback(twinCallbacks.remove(t));
+            heardAt.remove(t);
+        }
+    }
+
+    /** A session of an app with several has news: when it is not the one being followed, choose again. */
+    private void heard(String pkg, MediaSession.Token token) {
+        heardAt.put(token, SystemClock.elapsedRealtime());
+        MediaController now = controllers.get(pkg);
+        if (now != null && now.getSessionToken().equals(token)) return;
+        MediaController live = twins.get(token);
+        if (live == null || now != null && changedAt(live) - changedAt(now) < 1500) return; // both speak: no jumping
+        log("following another session of " + pkg + actions(live));
+        boolean was = active != null && active == now;
+        add(pkg, live);
+        if (was) active = live;
+        if (isPlaying(live) && !ownKeepsSource(pkg)) setActive(live);
+        notifyChanged();
+    }
+
+    private long changedAt(MediaController mc) {
         PlaybackState ps = mc.getPlaybackState();
-        return ps == null ? -1 : ps.getLastPositionUpdateTime();
+        Long heard = heardAt.get(mc.getSessionToken());
+        return Math.max(ps == null ? -1 : ps.getLastPositionUpdateTime(), heard == null ? -1 : heard);
     }
 
     /** An app can leave old sessions behind (com.tw.bt does, one stuck at "playing"): the one that changed last is the live one. */
-    private static MediaController freshest(String pkg, List<MediaController> list) {
+    private MediaController freshest(String pkg, List<MediaController> list) {
         MediaController best = null;
         for (MediaController mc : list) {
             if (pkg.equals(mc.getPackageName()) && (best == null || changedAt(mc) > changedAt(best))) best = mc;
@@ -913,6 +968,7 @@ public final class MediaHub {
         }
         if (btSelected && (a == null || a.length() == 0) && notifUsable()) a = notifText;
         if (btSelected && (a == null || a.length() == 0)) a = qf().artist();
+        if (btSelected) a = SongClock.artist(a);
         if (btSelected && (a == null || a.length() == 0)) a = "Music from your phone";
         return a;
     }
@@ -980,6 +1036,11 @@ public final class MediaHub {
                 b = onlineCover("Music from your phone".equals(a) ? null : a, t);
             }
         }
+        if (b == null && isOwn() && m != null) {
+            // A song from USB with no picture of its own: only with an artist, a file name alone finds the wrong cover.
+            String t = m.getString(MediaMetadata.METADATA_KEY_TITLE), a = m.getString(MediaMetadata.METADATA_KEY_ARTIST);
+            if (t != null && a != null && a.trim().length() > 0 && !a.startsWith("<")) b = onlineCover(a, t);
+        }
         return b;
     }
 
@@ -1017,10 +1078,53 @@ public final class MediaHub {
         return null;
     }
 
+    /** A Bluetooth song read from the media session of the unit's (or Android's) Bluetooth app. */
+    private boolean sessionSong() { return btSelected && active != null && !isRadio() && !carBt() && !gocSong(); }
+
+    private final SongClock clock = new SongClock();
+    private String loggedSong = "";
+
+    private long sessionLength() {
+        MediaMetadata m = meta();
+        long d = m == null ? 0 : Math.max(0, m.getLong(MediaMetadata.METADATA_KEY_DURATION));
+        return d * SongClock.unit(d);
+    }
+
+    /** The app's own reports are checked and filled in by {@link SongClock}. */
+    private long sessionPosition() {
+        if (!hasTrackInfo()) return 0; // the placeholder title is no song
+        MediaMetadata m = meta();
+        long unit = SongClock.unit(m == null ? 0 : m.getLong(MediaMetadata.METADATA_KEY_DURATION));
+        PlaybackState s = active.getPlaybackState();
+        return clock.at(String.valueOf(title()), isPlaying(), s == null ? -1 : s.getPosition() * unit,
+                s == null ? 0 : s.getLastPositionUpdateTime(), sessionLength(), SystemClock.elapsedRealtime());
+    }
+
+    /** For the recording: what the Bluetooth app reports about the times and the cover (not which song it is). */
+    private void logSong(long position) {
+        if (!com.thecarlauncher.util.AppLog.enabled(app)) return;
+        PlaybackState s = active.getPlaybackState();
+        MediaMetadata m = meta();
+        String line = packageOf(active) + " length=" + (m == null ? "none" : String.valueOf(m.getLong(MediaMetadata.METADATA_KEY_DURATION)))
+                + " state=" + (s == null ? "none" : s.getState() + " pos=" + s.getPosition() + " speed=" + s.getPlaybackSpeed()
+                + " age=" + (SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()))
+                + " keys=" + (m == null ? "none" : m.keySet().toString().replace("android.media.metadata.", ""))
+                + " notifCover=" + (notifArt != null) + " twins=" + twins.size();
+        // at most one line per change of the song or state, not per position report
+        String key = title() + "|" + isPlaying() + "|" + (m == null ? 0 : m.getLong(MediaMetadata.METADATA_KEY_DURATION));
+        if (key.equals(loggedSong)) return;
+        loggedSong = key;
+        log("song " + line + " shown=" + position);
+    }
+
     public long duration() {
         if (isRadio()) return 0;
         if (carBt()) return carDur;
         if (gocSong()) return Math.max(0, goc().lengthMs());
+        if (sessionSong()) {
+            long len = sessionLength();
+            return SongClock.pastEnd(sessionPosition(), len) ? 0 : len;
+        }
         MediaMetadata m = meta();
         return m == null ? 0 : Math.max(0, m.getLong(MediaMetadata.METADATA_KEY_DURATION));
     }
@@ -1035,6 +1139,10 @@ public final class MediaHub {
         }
         if (gocSong()) return Math.max(0, goc().positionMs());
         if (active == null) return 0;
+        if (sessionSong()) {
+            long p = sessionPosition(), len = sessionLength();
+            return len > 0 && !SongClock.pastEnd(p, len) ? Math.min(p, len) : p;
+        }
         PlaybackState s = active.getPlaybackState();
         if (s == null) return 0;
         long pos = s.getPosition();
