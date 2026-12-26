@@ -36,8 +36,8 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 
 | Sürüm | Tarih | Durum |
 | --- | --- | --- |
-| v2.11 | 26 Aralık 2026 | Kontak kapanınca "Telefonunuzu unutmayın" ve yolculuk özeti; araçta denenecek |
-| [v2.10 (build 78)](../../releases/tag/build-78) | 26 Aralık 2026 | **Ana dalda (`main`)**: akü ve triger değişim kaydı; öykünücüde komple test edildi |
+| [v2.11 (build 81)](../../releases/tag/build-81) | 26 Aralık 2026 | **Ana dalda (`main`)**: Kontak kapanınca "Telefonunuzu unutmayın" ve yolculuk özeti; araçta denenecek |
+| [v2.10 (build 78)](../../releases/tag/build-78) | 26 Aralık 2026 | Akü ve triger değişim kaydı; öykünücüde komple test edildi |
 | [v2.9 (build 76)](../../releases/tag/build-76) | 26 Aralık 2026 | Ambiyans şeridi build 60 haline döndü; ELM327 OBD-II ve DPF rafa kalktı |
 | [v2.8 (build 75)](../../releases/tag/build-75) | 26 Aralık 2026 | Ambiyans şeridi: renk değişince parlama ve farları izleme; v2.9'da geri alındı |
 | [v2.7 (build 74)](../../releases/tag/build-74) | 26 Aralık 2026 | Bluetooth müziğinde süre çubuğu, albüm kapağı araması; sonucu araçta görülecek |
@@ -170,6 +170,7 @@ Ayrıntılı geçmiş: [CHANGELOG-TR.md](CHANGELOG-TR.md). Protokol notları: [d
 | Radyo, fabrika uygulaması açılmadan | Çalışıyor (v2.4 sonrası araçta görüldü) |
 | Ambiyans şeridi (BLE) | Build 60 hali (v2.9), araçta yeniden denenecek; telefonun Bluetooth'u kapalı olmalı |
 | Akü ve triger değişim kaydı | **Yeni** (v2.10), araçta denenecek |
+| Kontak kapanınca telefon hatırlatması | **Yeni** (v2.11), araçta denenecek |
 | Kapı / kemer uyarısı | Çalışıyor |
 | Kontak olayları: yolculuk özeti, akü uyarıları, bekleme saati, gösterge paneli | **Yeni**, araçta denenecek |
 | Aracın kendi ayarları: okuma (Işıklar) | Çalışıyor |

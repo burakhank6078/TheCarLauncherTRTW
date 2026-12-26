@@ -34,8 +34,8 @@ The fork has its own version numbers from v2 on. Full history (in Turkish): [CHA
 
 | Version | Date | State |
 | --- | --- | --- |
-| v2.11 | 26 December 2026 | "Don't forget your phone" with the trip summary when the ignition goes off; to be tried in the car |
-| [v2.10 (build 78)](../../releases/tag/build-78) | 26 December 2026 | **On `main`**: battery and timing belt records; full test on the emulator |
+| [v2.11 (build 81)](../../releases/tag/build-81) | 26 December 2026 | **On `main`**: "Don't forget your phone" with the trip summary when the ignition goes off; to be tried in the car |
+| [v2.10 (build 78)](../../releases/tag/build-78) | 26 December 2026 | Battery and timing belt records; full test on the emulator |
 | [v2.9 (build 76)](../../releases/tag/build-76) | 26 December 2026 | Ambient strip back to build 60; ELM327 OBD-II and DPF laid aside |
 | [v2.8 (build 75)](../../releases/tag/build-75) | 26 December 2026 | Ambient strip: flash on a new colour, following the headlights; taken back in v2.9 |
 | [v2.7 (build 74)](../../releases/tag/build-74) | 26 December 2026 | Song time of Bluetooth music, cover lookup; the result is still to be seen in the car |
@@ -154,6 +154,7 @@ Protocol notes (in Turkish): [docs/](docs/).
 | Radio without the factory app | Works (seen in the car after v2.4) |
 | Ambient strip (BLE) | As in build 60 (v2.9), to be tried again in the car; the phone's Bluetooth has to be off |
 | Battery and timing belt records | **New** (v2.10), to be tried in the car |
+| Phone reminder when the ignition goes off | **New** (v2.11), to be tried in the car |
 | Door / belt warning | Works |
 | Trip summary, battery warnings, standby clock, dashboard | **New**, to be tried in the car |
 | Car's own settings: reading (Lights) | Works |
