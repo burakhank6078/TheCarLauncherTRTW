@@ -316,6 +316,45 @@ public class EmuTest extends Instrumentation {
             }
         } });
 
+        step("service records", new Step() { public void run() throws Exception {
+            final Object v = ((Object[]) field(act, "screens"))[LauncherActivity.VEHICLE];
+            final Step page = new Step() { public void run() throws Exception { method(v.getClass(), "setPage", int.class).invoke(v, 6); } };
+            show(LauncherActivity.VEHICLE);
+            ui(page);
+            SystemClock.sleep(700);
+            String s = screenText();
+            check("battery and timing belt rows", s.contains("Akü değişim tarihi") && s.contains("Triger değişimi"), s);
+            ui(new Step() { public void run() throws Exception {
+                com.thecarlauncher.car.CarData cd = com.thecarlauncher.car.CarData.get(c);
+                cd.setOdometer(215000);
+                cd.setBeltKm(180000);
+                java.util.Calendar cal = java.util.Calendar.getInstance();
+                cal.add(java.util.Calendar.DAY_OF_YEAR, -100);
+                cd.setBatteryDate(cal.getTimeInMillis());
+                page.run();
+            } });
+            SystemClock.sleep(700);
+            s = screenText();
+            check("driven since the belt, age of the battery", s.contains("180.000 km") && s.contains("+35.000 km") && s.contains("3 ay"), s);
+            ui(new Step() { public void run() throws Exception {
+                android.view.ViewGroup body = (android.view.ViewGroup) field(v, "body");
+                for (int i = 0; i < body.getChildCount(); i++) if (body.getChildAt(i) instanceof android.widget.ScrollView)
+                    ((android.widget.ScrollView) body.getChildAt(i)).scrollTo(0, 700);
+            } });
+            SystemClock.sleep(500);
+            shot("12-service-records");
+        } });
+
+        step("OBD-II adapter laid aside", new Step() { public void run() throws Exception {
+            Prefs.put(c, com.thecarlauncher.car.Elm327Link.ON, true); // as left on by an earlier version
+            Prefs.put(c, com.thecarlauncher.car.Elm327Link.ADDR, "00:11:22:33:44:55");
+            ui(new Step() { public void run() { com.thecarlauncher.car.Elm327Link.get(c).sync(); } });
+            check("no adapter thread", !(Boolean) field(com.thecarlauncher.car.Elm327Link.get(c), "running"), null);
+            final Object v = ((Object[]) field(act, "screens"))[LauncherActivity.VEHICLE];
+            check("no engine pages", Integer.valueOf(10).equals(method(v.getClass(), "pages").invoke(v)), null);
+            Prefs.put(c, com.thecarlauncher.car.Elm327Link.ON, false);
+        } });
+
         step("warning", new Step() { public void run() throws Exception {
             show(LauncherActivity.MENU);
             kmh = 40;
