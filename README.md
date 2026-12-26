@@ -20,6 +20,7 @@ yoktur ([Telif ve lisanslar](#telif-ve-lisanslar)).
 - [Test edilen donanım](#test-edilen-donanım)
 - [Bu fork'un eklediği özellikler](#bu-forkun-eklediği-özellikler)
 - [Durum: neler çalışıyor, neler yolda](#durum-neler-çalışıyor-neler-yolda)
+- [Başarısız denemeler ve tekrar denenecekler](#başarısız-denemeler-ve-tekrar-denenecekler)
 - [Kurulum](#kurulum)
 - [İlk ayarlar](#ilk-ayarlar)
 - [Güvenlik: araca komut gönderme](#güvenlik-araca-komut-gönderme)
@@ -35,13 +36,13 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 
 | Sürüm | Tarih | Durum |
 | --- | --- | --- |
-| v2.10 | 26 Aralık 2026 | Bakım sayfasında akü değişim tarihi ve triger değişim kilometresi |
+| [v2.10 (build 78)](../../releases/tag/build-78) | 26 Aralık 2026 | **Ana dalda (`main`)**: akü ve triger değişim kaydı; öykünücüde komple test edildi |
 | [v2.9 (build 76)](../../releases/tag/build-76) | 26 Aralık 2026 | Ambiyans şeridi build 60 haline döndü; ELM327 OBD-II ve DPF rafa kalktı |
-| [v2.8 (build 75)](../../releases/tag/build-75) | 26 Aralık 2026 | Ambiyans şeridi: renk değişince parlama ve farları izleme; araçta denenecek |
-| [v2.7 (build 74)](../../releases/tag/build-74) | 26 Aralık 2026 | Bluetooth müziğinde süre çubuğu, albüm kapağı araması; araçta denenecek |
-| [v2.6 (build 73)](../../releases/tag/build-73) | 25 Aralık 2026 | Motor sayfası, hata kodları ve DPF sorgu denemesi (OBD-II adaptörü ile); araçta denenecek |
+| [v2.8 (build 75)](../../releases/tag/build-75) | 26 Aralık 2026 | Ambiyans şeridi: renk değişince parlama ve farları izleme; v2.9'da geri alındı |
+| [v2.7 (build 74)](../../releases/tag/build-74) | 26 Aralık 2026 | Bluetooth müziğinde süre çubuğu, albüm kapağı araması; sonucu araçta görülecek |
+| [v2.6 (build 73)](../../releases/tag/build-73) | 25 Aralık 2026 | Motor sayfası, hata kodları ve DPF sorgu denemesi (OBD-II adaptörü ile); araçta sonuç vermedi, v2.9'da kapatıldı |
 | [v2.5 (build 72)](../../releases/tag/build-72) | 25 Aralık 2026 | Ünitenin kendi ses işlemcisi (kapalı gelir); araçta çalıştı |
-| [v2.4 (build 71)](../../releases/tag/build-71) | 25 Aralık 2026 | v2 öncesindeki kararlılık: müzik tuşları ve radyo ayrıldı; araçta denenecek |
+| [v2.4 (build 71)](../../releases/tag/build-71) | 25 Aralık 2026 | v2 öncesindeki kararlılık: müzik tuşları ve radyo ayrıldı; araçta çalıştı |
 | [v2.3 (build 70)](../../releases/tag/build-70) | 25 Aralık 2026 | Ünitenin kendi aydınlatması, Bluetooth kanalı; araçta denenecek |
 | [v2.2 (build 69)](../../releases/tag/build-69) | 25 Aralık 2026 | Araç testindeki hataların düzeltmeleri; araçta denenecek |
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
@@ -55,14 +56,14 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 - Ambiyans şeridi **v2 öncesi (build 60)** haline döndü.
 - ELM327 OBD-II adaptörü, motor sayfaları ve DPF denemesi **kapatıldı**.
 
-**v2.8**
+**v2.8 (ikisi de v2.9'da geri alındı)**
 - Ambiyans şeridi renk değişince **parlamaz**; OBD verisi yoksa **farları** ünitenin gece modundan izler.
 - OBD hata kodu ve DPF denemesi: bağlantı kontrolü düzeltildi; olmazsa adaptörün yanıtı ekranda görünür.
 
 **v2.7**
 - Bluetooth müziğinde **süre çubuğu** launcher tarafından sayılır; **albüm kapağı** araması internet gelince yeniden denenir, USB şarkılarında da yapılır.
 
-**v2.6**
+**v2.6 (v2.9'da kapatıldı)**
 - **Motor sayfası** ve **hata kodu okuma** (Araç ekranı, OBD-II adaptörü açıkken); yakıt türü ayarı; dizeller için **DPF sorgu denemesi**. Yalnızca okuma.
 
 **v2.5**
@@ -124,19 +125,20 @@ Aynı TW yazılımını kullanan başka head unit'lerde de çalışması bekleni
 - **Aracın kendi ayarları** (Ayarlar, listenin altında): fabrikadaki "Araç ayarı" uygulamasının **Işıklar**,
   **Açma ve kapama** ve **Aynalar ve silecekler** sayfaları launcher içinden okunur ve (komut izni açıksa, onaydan sonra)
   değiştirilir.
+- **Bakım sayfası**: kilometre, yağ ve bakım aralıkları, muayene tarihi, **akü değişim tarihi** ve **triger değişim kilometresi**.
 - **Lastik basıncı sayfası** ve launcher içinden **lastik basıncı sıfırlama** (onaylı).
 - **Otomatik gece haritası**: farlar yanınca harita gece görünümüne geçer.
 
 **Medya, radyo, ışık**
 - **Radyo**: fabrika radyonun tunerini aynalar ve kumanda eder: frekans, RDS adı, 18 hafıza × 3 sayfa, band tuşu,
   istasyon listesi, elle ayar, hafızaya kaydetme ve istasyon logoları. "Üniteye komut göndermeye izin ver"
-  açıkken launcher radyoyu fabrika uygulamasını açmadan kendisi başlatır (araçta denenmedi); kapalıyken ses fabrika radyodan çalar.
+  açıkken launcher radyoyu fabrika uygulamasını açmadan kendisi başlatır; kapalıyken ses fabrika radyodan çalar.
 - **İnternet radyosu** ve ana projenin 4.21.2 sürümüne kadarki yenilikleri (ayrıntı: CHANGELOG-TR.md).
 - **Bluetooth müzik**: şarkı bilgisi fabrika Bluetooth uygulamasının medya oturumundan gelir; sonraki / önceki /
   oynat-durdur tuşları fabrika uygulamasına gerçekten ulaşır; albüm kapağı internetten bulunur (kapatılabilir).
 - **Ambiyans şeridi**: Raise LAMP&FRGN şeridi Bluetooth LE ile doğrudan launcher'dan kontrol edilir; **iki bölge**
   ayrı renk ve parlaklıkla sürülür. İsteğe bağlı **otomasyon**: kontak kapanınca
-  (gecikmeyle) kararır, farlar yanıkken / sönükken ayrı seviye oranı alır; hangi bölgenin farları izleyeceği seçilir.
+  (gecikmeyle) kararır, farlar yanıkken / sönükken ayrı seviye oranı alır.
 
 **Genel**
 - **Türkçe arayüz**: Ayarlar → Dil. MIB 2 görünümü aynen korunur; yalnızca metinler Türkçedir
@@ -155,13 +157,15 @@ Ayrıntılı geçmiş: [CHANGELOG-TR.md](CHANGELOG-TR.md). Protokol notları: [d
 | Özellik | Durum |
 | --- | --- |
 | Türkçe arayüz, MIB 2 görünümü | Çalışıyor |
-| Medya (USB / Bluetooth), şarkı bilgisi, kapak, tuşlar | v2'de bozuldu, **v2.2'de düzeltildi**, araçta denenecek (direksiyon tuşları dahil) |
+| Medya (USB / Bluetooth), müzik tuşları | Çalışıyor (v2.4 sonrası araçta görüldü) |
+| Bluetooth müziğinde süre çubuğu ve albüm kapağı | v2.7'de düzeltildi, sonucu araçta görülecek |
 | Gezi sayfaları, yolculuk geçmişi, lastik basıncı | Çalışıyor |
 | Radyo (fabrika tuneri) | Çalışıyor; fabrika radyonun logo veritabanı henüz okunmuyor |
 | Ekran parlaklığı (farlara göre) | **Yeni** (v2.2), araçta denenecek |
 | Ünitenin ses işlemcisi | Araçta çalıştı (v2.5, kapalı gelir) |
-| Radyo, fabrika uygulaması açılmadan | **Yeni** (v2), araçta denenecek |
-| Ambiyans şeridi (BLE) | Çalışıyor (telefonun Bluetooth'u kapalı olmalı); bölge parlaklıkları v2.2'de düzeltildi, araçta denenecek |
+| Radyo, fabrika uygulaması açılmadan | Çalışıyor (v2.4 sonrası araçta görüldü) |
+| Ambiyans şeridi (BLE) | Build 60 hali (v2.9), araçta yeniden denenecek; telefonun Bluetooth'u kapalı olmalı |
+| Akü ve triger değişim kaydı | **Yeni** (v2.10), araçta denenecek |
 | Kapı / kemer uyarısı | Çalışıyor |
 | Kontak olayları: yolculuk özeti, akü uyarıları, bekleme saati, gösterge paneli | **Yeni**, araçta denenecek |
 | Aracın kendi ayarları: okuma (Işıklar) | Çalışıyor |
@@ -170,10 +174,28 @@ Ayrıntılı geçmiş: [CHANGELOG-TR.md](CHANGELOG-TR.md). Protokol notları: [d
 | Sürüş modu / ESC ayarları | **Yolda**: araçtan kayıt gerekiyor |
 | Navigasyon (OpenStreetMap) | Upstream'den, internet / çevrimdışı harita |
 | Arama ekranı (rehber, arama kaydı) | **Yolda**; komut izni kapalıyken Telefon karosu fabrika Bluetooth uygulamasını açar |
-| Dış sıcaklık, soğutma suyu, yağ sıcaklığı | Kapalı: ELM327 OBD-II adaptörü ile geliyordu, v2.9'da rafa kalktı |
+| DPF, OBD-II hata kodları, su / yağ / dış sıcaklık | Kapalı: [Başarısız denemeler](#başarısız-denemeler-ve-tekrar-denenecekler) |
 
 Upstream'in QF cihaza özel parçaları (Goodocom Bluetooth eşleştirme sayfaları, QF tuner) TW
 cihazlarda gizlenir veya kullanılmaz.
+
+## Başarısız denemeler ve tekrar denenecekler
+
+Araçta sonuç vermediği için kapatılan, geri alınan ya da kaldırılan konular. Kodları git geçmişinde durur; OBD-II kodu uygulamanın
+içinde de kapalı olarak bekler (`Elm327Link.AVAILABLE`).
+
+| Konu | Ne oldu | Şu an | Tekrar denemek için gereken |
+| --- | --- | --- | --- |
+| **DPF değerleri** (kurum, kül, rejenerasyon) | Başka bir VAG dizelinin (Golf 7 GTD) sorgu numaraları denendi; 1.6 TDI CLHB'de ölçüm alınamadı (v2.6 – v2.8) | Kapalı (v2.9) | Adaptörün ham yanıtları; aynı adaptörle bu değerleri gösteren bir telefon uygulamasının sonucu; CLHB için doğru numaralar |
+| **OBD-II hata kodu okuma** (ELM327) | "Araç cevap vermedi" sonucu alındı. Devir ve su sıcaklığı aynı adaptörden okunabildi, yani bağlantı vardı | Kapalı (v2.9) | "Adaptörün yanıtı" satırlarının ya da tanılama kaydının araçtan alınması |
+| **Motor sayfası, su / yağ / dış sıcaklık** (ELM327) | Su sıcaklığı geldi, yağ ve dış sıcaklık gelmedi | Kapalı (v2.9) | OBD-II işi yeniden açılınca, aracın standart listede ne verdiğine bakılacak |
+| **Ambiyans: iki bölgenin parlaklığı ayrı ayrı** | v2.2'de iki parlaklık komutu birlikte gönderildi; renk değişirken parlama yaptı | Build 60 hali (v2.9). Bilinen kusuru: bölgelerin parlaklığı farklıyken 2. bölge elle ayarlanamayabilir | Şeridin iki komuta tek tek verdiği tepkinin araçta görülmesi |
+| **Ambiyans: farı izleyecek bölgeyi seçme** | 2. bölge seçiliyken şerit farları izlemedi; v2.8'deki düzeltme araçta denenmeden geri alındı | Kaldırıldı (v2.9). Build 60'ta far otomasyonu yalnızca 2. bölgeyi değiştiriyordu | Far bilgisinin launcher'a gelip gelmediğini gösteren kayıt |
+| **Start-Stop'u launcher'dan kapatma** | v2.1'de denendi, araç testinden sonra istenmedi | Kaldırıldı (v2.2) | Şimdilik planlanmıyor |
+| **Konser salonu efekti** | İstenmedi | Kaldırıldı (v2.2) | Planlanmıyor; yerine ünitenin ses işlemcisi var |
+
+Launcher'ın düzeltemediği konular: ünitenin uzun süre kapalı kalınca **saatini kaybetmesi** ve **açılıştaki "android" ekranının uzun sürmesi**.
+İkisi de launcher başlamadan önce olur. Bakılacak yerler: sürekli 12 V (B+) beslemesi, Android'in saat dilimi, ünitenin uyku ayarı.
 
 ## Kurulum
 

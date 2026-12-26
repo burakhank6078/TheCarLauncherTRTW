@@ -14,12 +14,17 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 ---
 
 ## 26 Aralık 2026 – v2.10
-**v2.10: akü ve triger kaydı**
+**v2.10: akü ve triger kaydı; v2 serisi ana dalda**
+
+Bu sürümle v2'den beri yapılanlar `main` dalına geçti. Öykünücüde komple test edildi (113 kontrol, build 60'ın üzerine kurulum, rastgele
+dokunuş): hata, çökme ve donma yok. Araçta sonuç vermeyen ve tekrar denenecek konular README'de
+["Başarısız denemeler ve tekrar denenecekler"](README.md#başarısız-denemeler-ve-tekrar-denenecekler) başlığı altında.
 
 - Araç → **Bakım** sayfasında iki yeni satır: **Akü değişim tarihi** (yanında kaç aylık olduğu) ve **Triger değişimi** (km; kilometre
   girilmişse değişimden beri gidilen yol). Yalnızca kayıttır, uyarı vermez. Ayar yedeğine de girer.
 
 **English**
+- The v2 series is now on `main`; full test on the emulator without faults. What failed in the car and will be tried again is listed in the README.
 - Vehicle → Service: the date the battery was replaced (with its age) and the odometer at the last timing belt change (with the distance
   driven since). Records only, no reminders.
 

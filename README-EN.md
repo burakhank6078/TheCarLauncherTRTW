@@ -18,6 +18,7 @@ It is a personal, non-commercial hobby project with no connection to any car or 
 - [Tested hardware](#tested-hardware)
 - [What this fork adds](#what-this-fork-adds)
 - [Status](#status)
+- [Failed attempts, to be tried again](#failed-attempts-to-be-tried-again)
 - [Installation](#installation)
 - [First settings](#first-settings)
 - [Safety: sending commands to the car](#safety-sending-commands-to-the-car)
@@ -33,13 +34,13 @@ The fork has its own version numbers from v2 on. Full history (in Turkish): [CHA
 
 | Version | Date | State |
 | --- | --- | --- |
-| v2.10 | 26 December 2026 | Battery replacement date and timing belt odometer on the Service page |
+| [v2.10 (build 78)](../../releases/tag/build-78) | 26 December 2026 | **On `main`**: battery and timing belt records; full test on the emulator |
 | [v2.9 (build 76)](../../releases/tag/build-76) | 26 December 2026 | Ambient strip back to build 60; ELM327 OBD-II and DPF laid aside |
-| [v2.8 (build 75)](../../releases/tag/build-75) | 26 December 2026 | Ambient strip: flash on a new colour, following the headlights; to be tried in the car |
-| [v2.7 (build 74)](../../releases/tag/build-74) | 26 December 2026 | Song time of Bluetooth music, cover lookup; to be tried in the car |
-| [v2.6 (build 73)](../../releases/tag/build-73) | 25 December 2026 | Engine page, fault codes and DPF query test (with the OBD-II adapter); to be tried in the car |
+| [v2.8 (build 75)](../../releases/tag/build-75) | 26 December 2026 | Ambient strip: flash on a new colour, following the headlights; taken back in v2.9 |
+| [v2.7 (build 74)](../../releases/tag/build-74) | 26 December 2026 | Song time of Bluetooth music, cover lookup; the result is still to be seen in the car |
+| [v2.6 (build 73)](../../releases/tag/build-73) | 25 December 2026 | Engine page, fault codes and DPF query test (with the OBD-II adapter); no result in the car, switched off in v2.9 |
 | [v2.5 (build 72)](../../releases/tag/build-72) | 25 December 2026 | The unit's own sound processor (off by default); works in the car |
-| [v2.4 (build 71)](../../releases/tag/build-71) | 25 December 2026 | The stability from before v2: music keys and radio kept apart; to be tried in the car |
+| [v2.4 (build 71)](../../releases/tag/build-71) | 25 December 2026 | The stability from before v2: music keys and radio kept apart; works in the car |
 | [v2.3 (build 70)](../../releases/tag/build-70) | 25 December 2026 | The unit's own backlight, Bluetooth channel; to be tried in the car |
 | [v2.2 (build 69)](../../releases/tag/build-69) | 25 December 2026 | Fixes for what the car test found; to be tried in the car |
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 December 2026 | Tried in the car; its faults are addressed in v2.2 |
@@ -53,14 +54,14 @@ The fork has its own version numbers from v2 on. Full history (in Turkish): [CHA
 - The ambient strip works as **before v2 (build 60)** again.
 - The ELM327 OBD-II adapter, engine pages and DPF test are **switched off**.
 
-**v2.8**
+**v2.8 (both taken back in v2.9)**
 - The ambient strip no longer **flashes** on a new colour; without OBD data it follows the **headlights** through the unit's night mode.
 - OBD fault codes and DPF test: better connection check; the adapter's replies are shown when it fails.
 
 **v2.7**
 - The **song time** of Bluetooth music is counted by the launcher when the unit reports it badly; the **cover** lookup tries again once there is internet, and covers USB songs too.
 
-**v2.6**
+**v2.6 (switched off in v2.9)**
 - **Engine page** and **reading the fault codes** (Vehicle screen, with the OBD-II adapter on); fuel type setting; a **DPF query test** for diesels. Read only.
 
 **v2.5**
@@ -117,13 +118,13 @@ Other head units with the same TW software should work too, but have not been tr
 - **Screen brightness**: one value for the headlights on, one for off; through the unit's own backlight if it allows that, else by darkening the picture.
 - **Car's own settings** (Setup, near the bottom of the list): the **Lights**, **Opening and closing** and **Mirrors and wipers**
   pages of the factory app, read and (with commands allowed, after a question) changed from the launcher.
+- **Service** page: odometer, oil and service intervals, registration date, **battery replacement date** and **timing belt odometer**.
 - **Tyre pressure** page with a reset (asks first).
 - **Automatic night map** that follows the headlights.
-- **OBD-II adapter** (ELM327, classic Bluetooth), read only: coolant, oil and outside temperature and more, if the car reports them. **Switched off since v2.9.**
 
 **Media, radio, light**
 - **Radio**: controls the factory tuner: frequency, RDS name, presets, band, station list, manual tuning and station logos. With
-  commands allowed the launcher starts the radio itself (not tried in the car); otherwise the sound comes from the factory radio app.
+  commands allowed the launcher starts the radio itself; otherwise the sound comes from the factory radio app.
 - **Bluetooth music**: song details, next / previous / play-pause, and a cover found on the internet (can be switched off).
 - **Ambient strip**: a Raise LAMP&FRGN strip controlled over Bluetooth LE in **two zones**, optionally following the ignition and lights.
 
@@ -141,12 +142,14 @@ Protocol notes (in Turkish): [docs/](docs/).
 | Feature | State |
 | --- | --- |
 | Turkish interface, MIB 2 look | Works |
-| Media (USB / Bluetooth), song details, cover, keys | Broke in v2, **fixed in v2.2**, to be tried in the car (steering wheel keys included) |
+| Media (USB / Bluetooth), music keys | Works (seen in the car after v2.4) |
+| Song time and cover of Bluetooth music | Fixed in v2.7, the result is still to be seen in the car |
 | Trip pages, trip history, tyre pressure | Works |
 | Radio (factory tuner) | Works; the factory radio's logo database is not read yet |
 | Screen brightness by the headlights | **New** (v2.2), to be tried in the car |
-| Radio without the factory app | **New** (v2), to be tried in the car |
-| Ambient strip (BLE) | Works (the phone's Bluetooth has to be off); zone brightness fixed in v2.2, to be tried in the car |
+| Radio without the factory app | Works (seen in the car after v2.4) |
+| Ambient strip (BLE) | As in build 60 (v2.9), to be tried again in the car; the phone's Bluetooth has to be off |
+| Battery and timing belt records | **New** (v2.10), to be tried in the car |
 | Door / belt warning | Works |
 | Trip summary, battery warnings, standby clock, dashboard | **New**, to be tried in the car |
 | Car's own settings: reading (Lights) | Works |
@@ -155,7 +158,25 @@ Protocol notes (in Turkish): [docs/](docs/).
 | Driving mode / ESC settings | **Planned**: needs a recording from the car |
 | Navigation (OpenStreetMap) | From upstream, online and offline maps |
 | Call screen (contacts, call log) | **Planned** |
-| Outside, coolant and oil temperature | Off: came with the ELM327 adapter, laid aside in v2.9 |
+| DPF, OBD-II fault codes, coolant / oil / outside temperature | Off: [Failed attempts](#failed-attempts-to-be-tried-again) |
+
+## Failed attempts, to be tried again
+
+What gave no result in the car and was switched off, taken back or removed. The code is in the git history; the OBD-II code is also still in the
+app, switched off (`Elm327Link.AVAILABLE`).
+
+| Subject | What happened | Now | Needed to try again |
+| --- | --- | --- | --- |
+| **DPF values** (soot, ash, regeneration) | The request numbers of another VAG diesel (Golf 7 GTD) were tried; no reading on the 1.6 TDI CLHB (v2.6 – v2.8) | Off (v2.9) | The adapter's raw replies; what a phone app that shows these values gets with the same adapter; the right numbers for the CLHB |
+| **OBD-II fault codes** (ELM327) | "The car did not answer". Rpm and coolant temperature were read through the same adapter, so the link was up | Off (v2.9) | The "Adapter's reply" lines or a diagnostic record from the car |
+| **Engine page; coolant, oil, outside temperature** (ELM327) | Coolant arrived, oil and outside temperature did not | Off (v2.9) | When OBD-II is taken up again: what the car lists as standard values |
+| **Ambient strip: separate brightness of the two zones** | v2.2 sent both brightness commands together, which flashed when the colour changed | As in build 60 (v2.9). Known fault: Zone 2 may not be adjustable by hand while the levels differ | Seeing in the car how the strip reacts to each command alone |
+| **Ambient strip: which zone follows the headlights** | With Zone 2 chosen the strip did not follow; the v2.8 fix was taken back before it was tried in the car | Removed (v2.9). In build 60 the headlight automation changed Zone 2 only | A record showing whether the headlight flag reaches the launcher |
+| **Switching start-stop off from the launcher** | Tried in v2.1, not wanted after the car test | Removed (v2.2) | Not planned for now |
+| **Concert hall effect** | Not wanted | Removed (v2.2) | Not planned; the unit's sound processor is there instead |
+
+Not in the launcher's hands: the unit **losing its clock** after standing for long, and the long **"android" screen** at power-up. Both happen before the
+launcher starts. Worth checking: the permanent 12 V (B+) supply, Android's time zone, the unit's sleep setting.
 
 ## Installation
 
