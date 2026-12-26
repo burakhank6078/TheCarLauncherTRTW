@@ -70,6 +70,8 @@ public final class Elm327Link {
     private volatile List<String> faults;
     private volatile List<String[]> dpf = new ArrayList<>();
     private volatile int checkVersion;
+    /** The adapter's own words during the last check: {request, reply}. */
+    private volatile List<String[]> heard = new ArrayList<>();
 
     public static synchronized Elm327Link get(Context c) {
         if (sInstance == null) sInstance = new Elm327Link(c.getApplicationContext());
@@ -99,6 +101,9 @@ public final class Elm327Link {
     /** The particulate filter requests tried: {English name, request, "ok" / "refused" / "none", raw data or reason}. */
     public List<String[]> dpf() { return dpf; }
 
+    /** What the adapter said when a check did not work, word for word: {request, reply}. */
+    public List<String[]> heard() { return heard; }
+
     /** Goes up whenever one of the three above changes. */
     public int checkVersion() { return checkVersion; }
 
@@ -125,6 +130,7 @@ public final class Elm327Link {
             @Override
             public void run() {
                 String end = "";
+                heard = new ArrayList<>();
                 try {
                     if (socket == null || asked.isEmpty()) end = "not connected to the adapter";
                     else if (filter) end = askDpf();
@@ -134,22 +140,45 @@ public final class Elm327Link {
                     closeSocket(); // the loop connects again, which also resets the adapter
                     end = "connection lost";
                 }
+                if (end.isEmpty()) heard = new ArrayList<>(); // it worked: nothing to explain
                 check(end);
             }
         });
     }
 
+    /** One request of a check; the reply is kept for the page and the recording. */
+    private String say(String cmd, long timeoutMs) throws IOException {
+        String r = send(cmd, timeoutMs);
+        AppLog.d(app, "ELM", "check " + cmd + " -> " + oneLine(r));
+        List<String[]> l = new ArrayList<>(heard);
+        l.add(new String[]{cmd, oneLine(r)});
+        heard = l;
+        return r;
+    }
+
+    /**
+     * True when the car answers at this moment. A reply that came too late for the request before is let go first (else every
+     * answer would be taken for the next question), and an adapter still looking for the car gets time for it.
+     */
+    private boolean awake() throws IOException {
+        for (int i = 0; i < 2; i++) {
+            SystemClock.sleep(400);
+            if (Elm327Protocol.payload(say(Elm327Protocol.request(0), FIRST_REPLY_MS), 0) != null) return true;
+        }
+        return false;
+    }
+
     private String askFaults() throws IOException {
-        String r = send(EngineQueries.FAULTS, REPLY_MS);
-        AppLog.d(app, "ELM", "03 -> " + oneLine(r));
-        faults = EngineQueries.faults(r);
+        if (!awake()) return "the car is silent; is the ignition on?";
+        faults = EngineQueries.faults(say(EngineQueries.FAULTS, FIRST_REPLY_MS));
+        if (faults == null) faults = EngineQueries.faults(say(EngineQueries.FAULTS, FIRST_REPLY_MS));
         return faults == null ? "the car did not answer" : "";
     }
 
     private String askDpf() throws IOException {
-        String bus = send("ATDP", REPLY_MS);
-        AppLog.d(app, "ELM", "dpf test, bus " + oneLine(bus));
-        if (!EngineQueries.isRightBus(bus)) return "the car uses another kind of connection";
+        if (!awake()) return "the car is silent; is the ignition on?";
+        String words = say("ATDP", REPLY_MS), number = say("ATDPN", REPLY_MS);
+        if (!EngineQueries.isRightBus(words, number)) return "the car uses another kind of connection";
         List<String[]> result = new ArrayList<>();
         if (!Elm327Protocol.clean(send(EngineQueries.TO_ENGINE, REPLY_MS)).contains("OK")) {
             closeSocket(); // not known who the adapter talks to now: start afresh
@@ -175,7 +204,7 @@ public final class Elm327Link {
         return "";
     }
 
-    private static String oneLine(String r) { return r.trim().replaceAll("[\\r\\n]+", " | "); }
+    private static String oneLine(String r) { return r.replaceAll("[^\\x20-\\x7E\\r\\n]", "").trim().replaceAll("[\\r\\n]+", " | "); }
 
     public void setListener(Runnable r) { listener = r; }
 

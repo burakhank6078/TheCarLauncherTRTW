@@ -1034,6 +1034,7 @@ public class VehicleScreen extends Screen implements LocationTracker.Listener {
         LinearLayout col = list();
         String state = link.checkState();
         if (!state.isEmpty()) row(col, 0, s("Stanje", "Status"), Mib.t(act, state, state), null);
+        for (String[] h : link.heard()) row(col, 0, s("Odgovor adaptera", "Adapter's reply") + "  ·  " + h[0], h[1].isEmpty() ? "—" : h[1], null);
         List<String> faults = link.faults();
         row(col, R.drawable.ui_ic_car_s, s("Pročitaj kodove grešaka", "Read the fault codes"),
                 faults == null ? "" : faults.isEmpty() ? s("nema grešaka", "no faults") : String.valueOf(faults.size()), new Runnable() {

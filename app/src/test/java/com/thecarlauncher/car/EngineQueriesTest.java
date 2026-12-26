@@ -25,10 +25,22 @@ public class EngineQueriesTest {
 
     @Test
     public void onlyTheElevenBitFastCanBusIsAccepted() {
-        assertTrue(EngineQueries.isRightBus("AUTO, ISO 15765-4 (CAN 11/500)\r\r"));
-        assertFalse(EngineQueries.isRightBus("AUTO, ISO 15765-4 (CAN 29/500)"));
-        assertFalse(EngineQueries.isRightBus("AUTO"));
-        assertFalse(EngineQueries.isRightBus(null));
+        assertTrue(EngineQueries.isRightBus("AUTO, ISO 15765-4 (CAN 11/500)\r\r", null));
+        assertFalse(EngineQueries.isRightBus("AUTO, ISO 15765-4 (CAN 29/500)", null));
+        assertFalse(EngineQueries.isRightBus("AUTO", null));
+        assertFalse(EngineQueries.isRightBus(null, null));
+        assertTrue(EngineQueries.isRightBus("AUTO", "A6\r"));            // the number decides when there is one
+        assertFalse(EngineQueries.isRightBus("AUTO, ISO 15765-4 (CAN 11/500)", "A7"));
+        assertFalse(EngineQueries.isRightBus("AUTO", "A0"));
+        assertTrue(EngineQueries.isRightBus("ISO 15765-4 (CAN 11/500)", "?"));
+    }
+
+    @Test
+    public void copiesOfTheChipWithZeroBytesOrHeadersAreUnderstood() {
+        assertTrue(EngineQueries.faults("\u00004300\r\r").isEmpty());
+        assertTrue(EngineQueries.faults("7E8 02 43 00 00 00 00 00 00\r").isEmpty());
+        assertEquals(java.util.Arrays.asList("P0401"), EngineQueries.faults("7E8044301040100\r"));
+        assertEquals("01F4", EngineQueries.data("221ABE", "7E805621ABE01F4AAAA\r"));
     }
 
     @Test

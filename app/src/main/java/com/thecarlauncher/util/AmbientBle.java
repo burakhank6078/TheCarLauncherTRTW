@@ -417,7 +417,10 @@ public final class AmbientBle {
             if (g != gatt) return;
             synchronized (AmbientBle.this) { writing = false; }
             main.removeCallbacks(writeTimeout);
-            if (st != BluetoothGatt.GATT_SUCCESS) AppLog.d(app, "BLE", "write status " + st);
+            if (st != BluetoothGatt.GATT_SUCCESS) {
+                forgetSent();
+                AppLog.d(app, "BLE", "write status " + st);
+            }
             next();
         }
     };
@@ -426,7 +429,10 @@ public final class AmbientBle {
     private void startSession() {
         main.removeCallbacks(connectTimeout);
         retryStep = 0; // reached it: the next loss starts with a short wait again
-        synchronized (this) { ready = true; }
+        synchronized (this) {
+            ready = true;
+            sent = null;
+        }
         send(pack((byte) 0x81, (byte) 1));
         boolean sync;
         synchronized (this) {
@@ -445,6 +451,7 @@ public final class AmbientBle {
                 if (!writing) return;
                 writing = false;
             }
+            forgetSent();
             AppLog.d(app, "BLE", "write timed out");
             next();
         }
@@ -547,8 +554,46 @@ public final class AmbientBle {
                 return;
             }
         }
-        for (byte[] m : messages(app)) send(m);
+        List<byte[]> now = messages(app), out;
+        synchronized (this) {
+            out = changes(sent, now);
+            sent = now;
+        }
+        for (byte[] m : out) send(m);
     }
+
+    /** What the strip was last told; null when that is not certain (a new connection, a message that got lost). */
+    private List<byte[]> sent;
+
+    private synchronized void forgetSent() { sent = null; }
+
+    /** Tells the strip everything again, whatever it was told before. */
+    public void resend() {
+        forgetSent();
+        syncFromPrefs();
+    }
+
+    /**
+     * Only what is new. The strip keeps its levels when the colour changes, and each 0x48 makes Zone 1 light up with the
+     * level of Zone 2 for a moment until 0x40 follows (seen on the car, 26 Dec 2026): it goes out only when the level of
+     * Zone 2 changed.
+     */
+    static List<byte[]> changes(List<byte[]> before, List<byte[]> now) {
+        if (before == null) return now;
+        List<byte[]> out = new ArrayList<>();
+        for (int i = 0; i < now.size(); i++) if (!java.util.Arrays.equals(before.get(i), now.get(i))) out.add(now.get(i));
+        // a new level of Zone 2 changes both level messages, one of Zone 1 only the second
+        return out;
+    }
+
+    /** The levels the strip gets now, Zone 1 and Zone 2, the automation's share included. */
+    public static int[] levelsNow(Context c) {
+        int zones = Prefs.integer(c, Prefs.AMBIENT_AUTO_ZONES, 0);
+        return new int[]{zoneShare(zoneLevel(c, 1), autoPercent, 1, zones), zoneShare(zoneLevel(c, 2), autoPercent, 2, zones)};
+    }
+
+    /** Something the settings page shows has changed. */
+    void refreshPage() { changed(); }
 
     /**
      * The colour of a zone (1 or 2). Zone 1 is the main Ambient colour (the one that colours the screen); Zone 2 has its own
@@ -588,8 +633,8 @@ public final class AmbientBle {
     }
 
     private static List<byte[]> messages(Context c) {
-        int zones = Prefs.integer(c, Prefs.AMBIENT_AUTO_ZONES, 0);
-        return messages(zoneColor(c, 1), zoneColor(c, 2), zoneShare(zoneLevel(c, 1), autoPercent, 1, zones), zoneShare(zoneLevel(c, 2), autoPercent, 2, zones),
+        int[] l = levelsNow(c);
+        return messages(zoneColor(c, 1), zoneColor(c, 2), l[0], l[1],
                 Prefs.bool(c, Prefs.AMBIENT_VIVID, true));
     }
 
@@ -676,6 +721,7 @@ public final class AmbientBle {
             main.postDelayed(writeTimeout, 1500);
         } else {
             synchronized (this) { writing = false; }
+            forgetSent();
             next(); // this message is dropped; the rest of the queue still goes out
         }
     }

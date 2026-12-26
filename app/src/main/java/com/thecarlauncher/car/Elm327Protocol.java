@@ -19,7 +19,7 @@ public final class Elm327Protocol {
     public static final int LAMP = 0x01, MANIFOLD = 0x0B, AIR = 0x33, CATALYST = 0x3C, EXHAUST = 0x78, FUEL_TYPE = 0x51;
 
     /** The adapter's own commands: reset, echo off, line feeds off, spaces off, headers off, auto protocol, battery voltage. */
-    private static final String[] AT_OK = {"ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATSP0", "ATAT1", "ATRV", "ATDP"};
+    private static final String[] AT_OK = {"ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATSP0", "ATAT1", "ATRV", "ATDP", "ATDPN"};
 
     private Elm327Protocol() {}
 
@@ -40,7 +40,7 @@ public final class Elm327Protocol {
     /** A reply with the prompt, spaces and line ends taken out, upper case. */
     public static String clean(String reply) {
         if (reply == null) return "";
-        return reply.replace(">", "").replace("\r", "").replace("\n", "").replace(" ", "").toUpperCase(Locale.US);
+        return reply.replaceAll("[^\\x21-\\x7E]", "").replace(">", "").toUpperCase(Locale.US); // some copies of the chip send zero bytes too
     }
 
     /** True when the adapter says there is nothing to give (no data, no connection to the car, an error). */

@@ -1914,9 +1914,13 @@ public class SettingsScreen extends Screen {
             for (int i = 0; i < shares.length; i++) shares[i] = shareValues[i] == 0 ? s("Ne diraj", "Leave as it is") : shareValues[i] + " %";
             autoChoice(s("Kad su farovi upaljeni", "While the headlights are on"), Prefs.AMBIENT_AUTO_NIGHT, 40, shareValues, shares);
             autoChoice(s("Kad su farovi ugašeni", "While the headlights are off"), Prefs.AMBIENT_AUTO_DAY, 100, shareValues, shares);
+            int lights = com.thecarlauncher.util.AmbientAuto.get().lights();
+            info(s("Farovi sada", "Headlights now"), lights < 0 ? s("nije poznato", "not known") : lights == 1 ? s("uključeno", "on") : s("isključeno", "off"));
+            int[] lv = com.thecarlauncher.util.AmbientBle.levelsNow(act);
+            info(s("Traka sada dobija", "The strip gets now"), "1: " + lv[0] + " %  ·  2: " + lv[1] + " %");
         }
-        note(s("Traka dobija deo nivoa koji ste sami podesili (100 % je nepromenjeno). Parking svetla, oborena i dugačka svetla kola javlja jednom zastavicom, pa se još ne razlikuju. Radi uz podatke iz OBD-a i Bluetooth LE vezu sa trakom, i dok je druga aplikacija ispred.",
-                "The strip gets a share of the level you set yourself (100 % is unchanged). The car gives one flag for parking lights, low beam and high beam alike, so they cannot be told apart yet. Needs the OBD data and the Bluetooth LE link to the strip, and works while another app is in front."));
+        note(s("Traka dobija deo nivoa koji ste sami podesili (100 % je nepromenjeno). Parking svetla, oborena i dugačka svetla kola javlja jednom zastavicom, pa se još ne razlikuju. Radi uz podatke iz OBD-a ili dnevni / noćni režim same jedinice i Bluetooth LE vezu sa trakom, i dok je druga aplikacija ispred.",
+                "The strip gets a share of the level you set yourself (100 % is unchanged). The car gives one flag for parking lights, low beam and high beam alike, so they cannot be told apart yet. Needs the OBD data or the unit's own day / night mode, and the Bluetooth LE link to the strip, and works while another app is in front."));
         info(s("Stanje", "Status"), ble.status().isEmpty() ? "—" : bleStatus(ble.status()));
         String saved = Prefs.str(act, com.thecarlauncher.util.AmbientBle.ADDR, "");
         info(s("Izabrani uređaj", "Chosen device"), saved.isEmpty() ? "—" : saved);
@@ -1938,7 +1942,7 @@ public class SettingsScreen extends Screen {
             });
         }
         action(s("Pošalji trenutnu boju", "Send the current colour"), null, new Runnable() {
-            public void run() { ble.syncFromPrefs(); }
+            public void run() { ble.resend(); }
         });
         action(s("Zaboravi uređaj", "Forget the device"), null, new Runnable() {
             public void run() {

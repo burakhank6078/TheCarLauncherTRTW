@@ -64,6 +64,25 @@ public class AmbientBleTest {
     }
 
     @Test
+    public void onlyWhatChangedIsSentAgain() {
+        java.util.List<byte[]> a = AmbientBle.messages(0xFFFF0000, 0xFF0000FF, 4, 60, true);
+        assertEquals(3, AmbientBle.changes(null, a).size());            // a new connection: everything
+        assertEquals(0, AmbientBle.changes(a, AmbientBle.messages(0xFFFF0000, 0xFF0000FF, 4, 60, true)).size());
+        // a new colour leaves the levels alone: no flash
+        java.util.List<byte[]> c = AmbientBle.changes(a, AmbientBle.messages(0xFF00FF00, 0xFF0000FF, 4, 60, true));
+        assertEquals(1, c.size());
+        assertEquals(1, c.get(0)[3]);
+        // the level of zone 1 goes by 0x40 alone, that of zone 2 by both, 0x40 last
+        c = AmbientBle.changes(a, AmbientBle.messages(0xFFFF0000, 0xFF0000FF, 10, 60, true));
+        assertEquals(1, c.size());
+        assertEquals(0x40, c.get(0)[4]);
+        c = AmbientBle.changes(a, AmbientBle.messages(0xFFFF0000, 0xFF0000FF, 4, 24, true));
+        assertEquals(2, c.size());
+        assertEquals(0x48, c.get(0)[4]);
+        assertEquals(0x40, c.get(1)[4]);
+    }
+
+    @Test
     public void automationPerZone() {
         assertEquals(40, AmbientBle.zoneShare(100, 40, 1, 0));
         assertEquals(40, AmbientBle.zoneShare(100, 40, 2, 0));

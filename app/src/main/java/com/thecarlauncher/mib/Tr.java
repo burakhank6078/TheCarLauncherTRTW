@@ -871,6 +871,8 @@ public final class Tr {
         p("reading", "okunuyor");
         p("not connected to the adapter", "adaptöre bağlı değil");
         p("the car did not answer", "araç cevap vermedi");
+        p("the car is silent; is the ignition on?", "araç sessiz; kontak açık mı?");
+        p("Adapter's reply", "Adaptörün yanıtı");
         p("the car uses another kind of connection", "araç farklı bir bağlantı türü kullanıyor");
         p("the adapter refused", "adaptör kabul etmedi");
         p("Soot, measured", "Kurum, ölçülen");
@@ -912,7 +914,10 @@ public final class Tr {
         p("The key is learned: tap the row and press a key of the unit or the steering wheel. It also works while another app is in front (the launcher comes back). The power key is usually taken by the system itself and never reaches an app. A long press on the clock in the status bar brings up the clock screen too. The screen's brightness is not changed (this unit does not allow it), so \"dimmer at night\" only dims the clock itself while the headlights are on; it is off by default so the picture stays as on a MIB.", "Tuş öğretilir: satıra dokunup ünitenin ya da direksiyonun bir tuşuna basın. Başka uygulama öndeyken de çalışır (launcher geri gelir). Güç tuşunu genellikle sistemin kendisi alır ve uygulamaya hiç ulaşmaz. Durum çubuğundaki saate uzun basmak da saat ekranını açar. Ekran parlaklığı değiştirilmez (bu ünite buna izin vermiyor), bu yüzden \"gece daha soluk\" yalnızca farlar yanıkken saatin kendisini soluklaştırır; MIB görünümü bozulmasın diye varsayılan olarak kapalıdır.");
         p("Leave the car's clock alone (only known commands)", "Aracın saatine dokunma (yalnızca bilinen komutlar)");
         p("On: only the commands the launcher knows go to the car (data requests, the car's settings pages, tyre reset, Bluetooth keys). The car's clock is never set from here. If the clock in the car changes, it is the unit itself that does it, not the launcher.", "Açıkken: araca yalnızca launcher'ın bildiği komutlar gider (veri istekleri, aracın ayar sayfaları, lastik sıfırlama, Bluetooth tuşları). Aracın saati buradan hiçbir zaman ayarlanmaz. Araçtaki saat değişiyorsa bunu launcher değil ünitenin kendisi yapıyordur.");
-        p("The strip gets a share of the level you set yourself (100 % is unchanged). The car gives one flag for parking lights, low beam and high beam alike, so they cannot be told apart yet. Needs the OBD data and the Bluetooth LE link to the strip, and works while another app is in front.", "Şerit, sizin ayarladığınız seviyenin bir oranını alır (%100 değişmeden bırakır). Araç park lambası, kısa far ve uzun far için tek bir bayrak gönderdiğinden bunlar henüz ayırt edilemiyor. OBD verisi ve şeritle Bluetooth LE bağlantısı gerekir; başka uygulama öndeyken de çalışır.");
+        p("The strip gets a share of the level you set yourself (100 % is unchanged). The car gives one flag for parking lights, low beam and high beam alike, so they cannot be told apart yet. Needs the OBD data or the unit's own day / night mode, and the Bluetooth LE link to the strip, and works while another app is in front.", "Şerit, sizin ayarladığınız seviyenin bir oranını alır (%100 değişmeden bırakır). Araç park lambası, kısa far ve uzun far için tek bir bayrak gönderdiğinden bunlar henüz ayırt edilemiyor. OBD verisi ya da ünitenin kendi gece modu ve şeritle Bluetooth LE bağlantısı gerekir; başka uygulama öndeyken de çalışır.");
+        p("Headlights now", "Farlar şu an");
+        p("The strip gets now", "Şeride şu an giden");
+        p("not known", "bilinmiyor");
         p("Speed", "Hız");
         p("Engine speed", "Motor devri");
         p("This trip", "Bu yolculuk");

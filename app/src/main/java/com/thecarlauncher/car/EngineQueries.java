@@ -43,9 +43,15 @@ public final class EngineQueries {
         return false;
     }
 
-    /** The adapter's answer to ATDP: only on this kind of bus do the engine's address and the requests above mean anything. */
-    static boolean isRightBus(String protocol) {
-        return Elm327Protocol.clean(protocol).contains("CAN11/500");
+    /**
+     * The adapter's answers to ATDP (in words, which copies of the chip write differently) and ATDPN (the number, "A6"): only
+     * on this kind of bus, 11 bit CAN at 500 kbit/s, do the engine's address and the requests above mean anything.
+     */
+    static boolean isRightBus(String words, String number) {
+        String n = Elm327Protocol.clean(number);
+        if (n.startsWith("ATDPN")) n = n.substring(5); // the echo
+        if (n.matches("A?[1-9A-C]")) return n.endsWith("6");
+        return Elm327Protocol.clean(words).matches(".*CAN11/500.*");
     }
 
     /**
@@ -59,7 +65,12 @@ public final class EngineQueries {
         int length = 0, next = 0;
         boolean broken = false;
         for (String raw : reply.toUpperCase(Locale.US).split("[\\r\\n>]")) {
-            String l = raw.replace(" ", "").replace("SEARCHING...", "");
+            String l = raw.replaceAll("[^\\x21-\\x7E]", "").replace("SEARCHING...", "");
+            // an adapter that shows the headers although told not to: "7E8" and the number of bytes in front of a short message
+            if (l.matches("7E[89A-F]0[1-7]([0-9A-F]{2})+")) {
+                int n = l.charAt(4) - '0';
+                if (l.length() >= 5 + n * 2) l = l.substring(5, 5 + n * 2);
+            }
             if (l.matches("[0-9A-F]{3}")) {
                 if (longOne != null) broken = true; // two units answer at once: the lines cannot be told apart
                 longOne = new StringBuilder();

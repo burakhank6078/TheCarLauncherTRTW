@@ -35,7 +35,8 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 
 | Sürüm | Tarih | Durum |
 | --- | --- | --- |
-| v2.7 | 26 Aralık 2026 | Bluetooth müziğinde süre çubuğu, albüm kapağı araması; araçta denenecek |
+| v2.8 | 26 Aralık 2026 | Ambiyans şeridi: renk değişince parlama ve farları izleme; araçta denenecek |
+| [v2.7 (build 74)](../../releases/tag/build-74) | 26 Aralık 2026 | Bluetooth müziğinde süre çubuğu, albüm kapağı araması; araçta denenecek |
 | [v2.6 (build 73)](../../releases/tag/build-73) | 25 Aralık 2026 | Motor sayfası, hata kodları ve DPF sorgu denemesi (OBD-II adaptörü ile); araçta denenecek |
 | [v2.5 (build 72)](../../releases/tag/build-72) | 25 Aralık 2026 | Ünitenin kendi ses işlemcisi (kapalı gelir); araçta çalıştı |
 | [v2.4 (build 71)](../../releases/tag/build-71) | 25 Aralık 2026 | v2 öncesindeki kararlılık: müzik tuşları ve radyo ayrıldı; araçta denenecek |
@@ -44,6 +45,10 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | 4.5.0 ve öncesi | Ekim – Kasım 2026 | Eski taban |
+
+**v2.8**
+- Ambiyans şeridi renk değişince **parlamaz**; OBD verisi yoksa **farları** ünitenin gece modundan izler.
+- OBD hata kodu ve DPF denemesi: bağlantı kontrolü düzeltildi; olmazsa adaptörün yanıtı ekranda görünür.
 
 **v2.7**
 - Bluetooth müziğinde **süre çubuğu** launcher tarafından sayılır; **albüm kapağı** araması internet gelince yeniden denenir, USB şarkılarında da yapılır.

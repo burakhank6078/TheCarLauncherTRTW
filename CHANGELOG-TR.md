@@ -13,6 +13,28 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 
 ---
 
+## 26 Aralık 2026 – v2.8
+**v2.8: ambiyans şeridi (araç testinde bulunanlar)**
+
+Araç testinde Bluetooth müziği, USB, radyo ve ünitenin ses işlemcisi sorunsuz çalıştı. Aşağıdakiler derlendi ve birim testlerinden geçti;
+**araçta henüz denenmedi**.
+
+- **Renk değişince parlama:** launcher her renk değişiminde parlaklığı da yeniden gönderiyordu; bu komut 1. bölgeyi bir an 2. bölgenin
+  parlaklığına çıkarıyordu. Artık yalnızca değişen ayar gönderilir. 2. bölgenin parlaklığı değişirken kısa bir parlama yine olabilir.
+- **Farları izleme:** OBD verisi far bilgisini vermiyorsa ünitenin kendi gece modu kullanılır (ekran parlaklığında olduğu gibi).
+- **OBD hata kodları ve DPF denemesi:** önce aracın o anda cevap verdiği kontrol edilir, bağlantı türü adaptörün sayısal cevabından da
+  okunur, bazı kopya adaptörlerin farklı yazdığı cevaplar anlaşılır. Yine olmazsa sayfada **"Adaptörün yanıtı"** satırları çıkar. Yalnızca okuma yapılır.
+- Ayarlar → Ambiyans şeridi sayfasında **"Farlar şu an"** ve **"Şeride şu an giden"** satırları.
+
+**English**
+- Ambient strip: a new colour no longer sends the levels again, which made Zone 1 flash; only what changed goes out.
+- The strip follows the unit's own day / night mode when the OBD data has no headlight flag; the page shows what the headlights and the strip's
+  levels are now.
+- OBD-II fault codes and DPF test: the car is checked first, more copies of the adapter are understood, and its replies are shown when it
+  still fails. **Not tried in the car yet.**
+
+---
+
 ## 26 Aralık 2026 – v2.7
 **v2.7: medya ekranında süre çubuğu ve albüm kapağı**
 
