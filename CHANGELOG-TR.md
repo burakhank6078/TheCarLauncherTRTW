@@ -13,6 +13,21 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 
 ---
 
+## 26 Aralık 2026 – v2.9
+**v2.9: eski ambiyans geri geldi, OBD rafa kalktı**
+
+Derlendi ve birim testlerinden geçti; **araçta henüz denenmedi**.
+
+- **Ambiyans şeridi** v2 öncesindeki son sürümün (build 60) haline döndü. Farları izleyecek bölgeyi seçme satırı kalktı.
+- **ELM327 OBD-II adaptörü, motor sayfaları ve DPF denemesi** kapatıldı: menüde görünmez, bağlantı kurulmaz. Ünitenin kendi araç verisi
+  (hız, devir, akü, kapılar, farlar) çalışmaya devam eder.
+
+**English**
+- The ambient strip works again as in build 60, the last one before v2; the choice of the zones that follow the headlights is gone.
+- The ELM327 OBD-II adapter, the engine pages and the DPF test are laid aside: no menu entry, no connection. **Not tried in the car yet.**
+
+---
+
 ## 26 Aralık 2026 – v2.8
 **v2.8: ambiyans şeridi (araç testinde bulunanlar)**
 

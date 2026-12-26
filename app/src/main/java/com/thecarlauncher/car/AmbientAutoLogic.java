@@ -11,8 +11,7 @@ package com.thecarlauncher.car;
  * <li>Ignition off: after the delay the strip goes dark (when that is wanted); before that it is left as it is.</li>
  * <li>Ignition on, headlights on for a few seconds: the night share; off for a few seconds: the day share. A share of 0
  * in the settings means "do not touch".</li>
- * <li>Lights not known: the strip keeps what it has. Ignition not known but the lights are: they are followed (without the
- * car's data only the unit's day / night mode may be there).</li>
+ * <li>Ignition or lights not known: the strip keeps what it has.</li>
  * </ul>
  */
 public final class AmbientAutoLogic {
@@ -53,7 +52,7 @@ public final class AmbientAutoLogic {
         int out;
         if (ign == 0) {
             out = p.darkWhenIgnitionOff && now - ignOffAt >= p.delaySeconds * 1000L ? 0 : NONE;
-        } else if (ign == 1 || lights >= 0) {
+        } else if (ign == 1) {
             if (lights < 0) return last == 0 ? NONE : last; // the lights are not known: hold what the last look decided
             int share = night ? p.nightPercent : p.dayPercent;
             out = share <= 0 ? NONE : Math.min(100, share);

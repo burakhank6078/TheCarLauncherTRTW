@@ -63,15 +63,6 @@ public class AmbientAutoLogicTest {
     }
 
     @Test
-    public void theLightsAreFollowedAlsoWhenTheIgnitionIsNotKnown() {
-        AmbientAutoLogic l = new AmbientAutoLogic();
-        AmbientAutoLogic.Params p = on(40, 100);
-        assertEquals(100, l.step(0, -1, 0, p));
-        l.step(1000, -1, 1, p);
-        assertEquals(40, l.step(5000, -1, 1, p));
-    }
-
-    @Test
     public void whenTheLightsAreNotKnownTheLastDecisionHolds() {
         AmbientAutoLogic l = new AmbientAutoLogic();
         AmbientAutoLogic.Params p = on(40, 100);

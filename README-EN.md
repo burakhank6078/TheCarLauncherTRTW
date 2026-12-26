@@ -33,7 +33,8 @@ The fork has its own version numbers from v2 on. Full history (in Turkish): [CHA
 
 | Version | Date | State |
 | --- | --- | --- |
-| v2.8 | 26 December 2026 | Ambient strip: flash on a new colour, following the headlights; to be tried in the car |
+| v2.9 | 26 December 2026 | Ambient strip back to build 60; ELM327 OBD-II and DPF laid aside |
+| [v2.8 (build 75)](../../releases/tag/build-75) | 26 December 2026 | Ambient strip: flash on a new colour, following the headlights; to be tried in the car |
 | [v2.7 (build 74)](../../releases/tag/build-74) | 26 December 2026 | Song time of Bluetooth music, cover lookup; to be tried in the car |
 | [v2.6 (build 73)](../../releases/tag/build-73) | 25 December 2026 | Engine page, fault codes and DPF query test (with the OBD-II adapter); to be tried in the car |
 | [v2.5 (build 72)](../../releases/tag/build-72) | 25 December 2026 | The unit's own sound processor (off by default); works in the car |
@@ -43,6 +44,10 @@ The fork has its own version numbers from v2 on. Full history (in Turkish): [CHA
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 December 2026 | Tried in the car; its faults are addressed in v2.2 |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 December 2026 | Tried in the car; its faults are addressed in v2.2 |
 | 4.5.0 and earlier | October – November 2026 | Old base |
+
+**v2.9**
+- The ambient strip works as **before v2 (build 60)** again.
+- The ELM327 OBD-II adapter, engine pages and DPF test are **switched off**.
 
 **v2.8**
 - The ambient strip no longer **flashes** on a new colour; without OBD data it follows the **headlights** through the unit's night mode.
@@ -110,7 +115,7 @@ Other head units with the same TW software should work too, but have not been tr
   pages of the factory app, read and (with commands allowed, after a question) changed from the launcher.
 - **Tyre pressure** page with a reset (asks first).
 - **Automatic night map** that follows the headlights.
-- **OBD-II adapter** (ELM327, classic Bluetooth), read only: coolant, oil and outside temperature and more, if the car reports them.
+- **OBD-II adapter** (ELM327, classic Bluetooth), read only: coolant, oil and outside temperature and more, if the car reports them. **Switched off since v2.9.**
 
 **Media, radio, light**
 - **Radio**: controls the factory tuner: frequency, RDS name, presets, band, station list, manual tuning and station logos. With
@@ -146,7 +151,7 @@ Protocol notes (in Turkish): [docs/](docs/).
 | Driving mode / ESC settings | **Planned**: needs a recording from the car |
 | Navigation (OpenStreetMap) | From upstream, online and offline maps |
 | Call screen (contacts, call log) | **Planned** |
-| Outside, coolant and oil temperature | **New**, with an ELM327 adapter; to be tried in the car |
+| Outside, coolant and oil temperature | Off: came with the ELM327 adapter, laid aside in v2.9 |
 
 ## Installation
 

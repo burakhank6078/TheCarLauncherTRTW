@@ -335,7 +335,7 @@ public class SettingsScreen extends Screen {
         // This fork's own pages.
         sub(s("Podešavanja vozila (iz vozila)", "Car's own settings"), new Page() { public void build() { buildCarSettings(); } });
         sub(ambientBleTitle(), new Page() { public void build() { buildAmbientBle(); } });
-        sub(elmTitle(), new Page() { public void build() { buildElm(); } });
+        if (com.thecarlauncher.car.Elm327Link.AVAILABLE) sub(elmTitle(), new Page() { public void build() { buildElm(); } });
         sub(s("Rezervna kopija podešavanja", "Settings backup"), new Page() { public void build() { buildBackup(); } });
         sub(s("Snimanje dijagnostike", "Diagnostic recording"), new Page() { public void build() { buildRecording(); } });
     }
@@ -1866,7 +1866,6 @@ public class SettingsScreen extends Screen {
                     m.add(texts[i], new Runnable() {
                         public void run() {
                             Prefs.put(act, key, value);
-                            com.thecarlauncher.util.AmbientBle.get(act).syncFromPrefs(); // the zones may have changed
                             refreshKeep();
                         }
                     });
@@ -1907,20 +1906,14 @@ public class SettingsScreen extends Screen {
                 autoChoice(s("Ugasi posle", "Switch off after"), Prefs.AMBIENT_AUTO_DELAY, 30, new int[]{0, 30, 60, 180},
                         new String[]{s("Odmah", "Immediately"), "30 s", "1 min", "3 min"});
             }
-            autoChoice(s("Koje zone prate farove", "Zones that follow the headlights"), Prefs.AMBIENT_AUTO_ZONES, 0, new int[]{0, 1, 2},
-                    new String[]{s("Obe zone", "Both zones"), s("Samo zona 1", "Zone 1 only"), s("Samo zona 2", "Zone 2 only")});
             String[] shares = new String[12];
             int[] shareValues = {0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100};
             for (int i = 0; i < shares.length; i++) shares[i] = shareValues[i] == 0 ? s("Ne diraj", "Leave as it is") : shareValues[i] + " %";
             autoChoice(s("Kad su farovi upaljeni", "While the headlights are on"), Prefs.AMBIENT_AUTO_NIGHT, 40, shareValues, shares);
             autoChoice(s("Kad su farovi ugašeni", "While the headlights are off"), Prefs.AMBIENT_AUTO_DAY, 100, shareValues, shares);
-            int lights = com.thecarlauncher.util.AmbientAuto.get().lights();
-            info(s("Farovi sada", "Headlights now"), lights < 0 ? s("nije poznato", "not known") : lights == 1 ? s("uključeno", "on") : s("isključeno", "off"));
-            int[] lv = com.thecarlauncher.util.AmbientBle.levelsNow(act);
-            info(s("Traka sada dobija", "The strip gets now"), "1: " + lv[0] + " %  ·  2: " + lv[1] + " %");
         }
-        note(s("Traka dobija deo nivoa koji ste sami podesili (100 % je nepromenjeno). Parking svetla, oborena i dugačka svetla kola javlja jednom zastavicom, pa se još ne razlikuju. Radi uz podatke iz OBD-a ili dnevni / noćni režim same jedinice i Bluetooth LE vezu sa trakom, i dok je druga aplikacija ispred.",
-                "The strip gets a share of the level you set yourself (100 % is unchanged). The car gives one flag for parking lights, low beam and high beam alike, so they cannot be told apart yet. Needs the OBD data or the unit's own day / night mode, and the Bluetooth LE link to the strip, and works while another app is in front."));
+        note(s("Traka dobija deo nivoa koji ste sami podesili (100 % je nepromenjeno). Parking svetla, oborena i dugačka svetla kola javlja jednom zastavicom, pa se još ne razlikuju. Radi uz podatke iz OBD-a i Bluetooth LE vezu sa trakom, i dok je druga aplikacija ispred.",
+                "The strip gets a share of the level you set yourself (100 % is unchanged). The car gives one flag for parking lights, low beam and high beam alike, so they cannot be told apart yet. Needs the OBD data and the Bluetooth LE link to the strip, and works while another app is in front."));
         info(s("Stanje", "Status"), ble.status().isEmpty() ? "—" : bleStatus(ble.status()));
         String saved = Prefs.str(act, com.thecarlauncher.util.AmbientBle.ADDR, "");
         info(s("Izabrani uređaj", "Chosen device"), saved.isEmpty() ? "—" : saved);
@@ -1942,7 +1935,7 @@ public class SettingsScreen extends Screen {
             });
         }
         action(s("Pošalji trenutnu boju", "Send the current colour"), null, new Runnable() {
-            public void run() { ble.resend(); }
+            public void run() { ble.syncFromPrefs(); }
         });
         action(s("Zaboravi uređaj", "Forget the device"), null, new Runnable() {
             public void run() {

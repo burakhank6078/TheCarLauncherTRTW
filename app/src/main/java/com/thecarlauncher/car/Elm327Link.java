@@ -33,6 +33,8 @@ import java.util.UUID;
  */
 @SuppressLint("MissingPermission")
 public final class Elm327Link {
+    /** Laid aside at the user's wish (26 Dec 2026): no page and no connection, whatever the old switch says. The code stays for later. */
+    public static final boolean AVAILABLE = false;
     public static final String ON = "elm_on", ADDR = "elm_addr", NAME = "elm_name";
     /** The fuel chosen in Setup (EngineQueries.FUEL_*) and the one the car has named. */
     public static final String FUEL = "elm_fuel", FUEL_SEEN = "elm_fuel_seen";
@@ -80,7 +82,7 @@ public final class Elm327Link {
 
     private Elm327Link(Context c) { app = c; }
 
-    public static boolean enabled(Context c) { return Prefs.bool(c, ON, false); }
+    public static boolean enabled(Context c) { return AVAILABLE && Prefs.bool(c, ON, false); }
 
     /** True when the car runs on diesel: chosen in Setup or, on automatic, named by the car. */
     public static boolean diesel(Context c) {

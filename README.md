@@ -35,7 +35,8 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 
 | Sürüm | Tarih | Durum |
 | --- | --- | --- |
-| v2.8 | 26 Aralık 2026 | Ambiyans şeridi: renk değişince parlama ve farları izleme; araçta denenecek |
+| v2.9 | 26 Aralık 2026 | Ambiyans şeridi build 60 haline döndü; ELM327 OBD-II ve DPF rafa kalktı |
+| [v2.8 (build 75)](../../releases/tag/build-75) | 26 Aralık 2026 | Ambiyans şeridi: renk değişince parlama ve farları izleme; araçta denenecek |
 | [v2.7 (build 74)](../../releases/tag/build-74) | 26 Aralık 2026 | Bluetooth müziğinde süre çubuğu, albüm kapağı araması; araçta denenecek |
 | [v2.6 (build 73)](../../releases/tag/build-73) | 25 Aralık 2026 | Motor sayfası, hata kodları ve DPF sorgu denemesi (OBD-II adaptörü ile); araçta denenecek |
 | [v2.5 (build 72)](../../releases/tag/build-72) | 25 Aralık 2026 | Ünitenin kendi ses işlemcisi (kapalı gelir); araçta çalıştı |
@@ -45,6 +46,10 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | 4.5.0 ve öncesi | Ekim – Kasım 2026 | Eski taban |
+
+**v2.9**
+- Ambiyans şeridi **v2 öncesi (build 60)** haline döndü.
+- ELM327 OBD-II adaptörü, motor sayfaları ve DPF denemesi **kapatıldı**.
 
 **v2.8**
 - Ambiyans şeridi renk değişince **parlamaz**; OBD verisi yoksa **farları** ünitenin gece modundan izler.
@@ -161,7 +166,7 @@ Ayrıntılı geçmiş: [CHANGELOG-TR.md](CHANGELOG-TR.md). Protokol notları: [d
 | Sürüş modu / ESC ayarları | **Yolda**: araçtan kayıt gerekiyor |
 | Navigasyon (OpenStreetMap) | Upstream'den, internet / çevrimdışı harita |
 | Arama ekranı (rehber, arama kaydı) | **Yolda**; komut izni kapalıyken Telefon karosu fabrika Bluetooth uygulamasını açar |
-| Dış sıcaklık, soğutma suyu, yağ sıcaklığı | **Yeni**: OBD-II adaptörü (ELM327, klasik Bluetooth) ile, araçta denenecek; araç vermezse görünmez |
+| Dış sıcaklık, soğutma suyu, yağ sıcaklığı | Kapalı: ELM327 OBD-II adaptörü ile geliyordu, v2.9'da rafa kalktı |
 
 Upstream'in QF cihaza özel parçaları (Goodocom Bluetooth eşleştirme sayfaları, QF tuner) TW
 cihazlarda gizlenir veya kullanılmaz.
