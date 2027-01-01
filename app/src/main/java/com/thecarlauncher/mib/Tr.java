@@ -217,6 +217,16 @@ public final class Tr {
         p("Android system", "Android sistemi");
         p("System information", "Sistem bilgisi");
         p("Brightness", "Parlaklık");
+        p("Brightness by the headlights", "Farlara göre parlaklık");
+        p("Change the brightness with the headlights", "Parlaklığı farlara göre değiştir");
+        p("Headlights now", "Farlar şu an");
+        p("One brightness, whatever the headlights do.", "Farlar ne olursa olsun tek parlaklık kullanılır.");
+        p("The unit changes its own backlight when the headlights go on or off, so the waiting time and the change cannot be set. For that, switch \"Use the unit's own backlight\" off on the Screen page.", "Farlar yanıp sönünce ünite kendi aydınlatmasını kendisi değiştirir; bu yüzden bekleme ve geçiş süresi ayarlanamaz. Ayarlamak için Ekran sayfasında \"Ünitenin kendi aydınlatmasını kullan\" seçeneğini kapatın.");
+        p("At once", "Hemen");
+        p("Wait when the headlights come on", "Farlar yanınca bekle");
+        p("Wait when the headlights go off", "Farlar sönünce bekle");
+        p("Length of the change", "Geçiş süresi");
+        p("A longer wait keeps a tunnel or a short flash of the headlights from changing the picture. The headlights need the OBD data.", "Uzun bekleme, tünelde veya kısa selektörde ekranın değişmesini önler. Farların bilinmesi için OBD verisi gerekir.");
         p("Brightness, headlights off", "Parlaklık, farlar kapalı");
         p("Brightness, headlights on", "Parlaklık, farlar açık");
         p("Use the unit's own backlight", "Ünitenin kendi aydınlatmasını kullan");

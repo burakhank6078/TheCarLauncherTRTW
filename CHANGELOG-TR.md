@@ -13,6 +13,25 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 
 ---
 
+## 1 Ocak 2027 – v2.12
+**v2.12: farlara göre parlaklık ayarlanabilir**
+
+Derlendi ve birim testlerinden geçti; **araçta henüz denenmedi**. Ayarlara dokunulmazsa davranış öncekiyle aynı.
+
+- Ayarlar → Ekran → **Farlara göre parlaklık**:
+  - **Açık / kapalı**: kapalıyken farlar ne olursa olsun tek parlaklık kullanılır.
+  - **Farlar yanınca bekle** ve **Farlar sönünce bekle**: hemen, 2, 4, 10, 20 veya 60 saniye (ayrı ayrı).
+  - **Geçiş süresi**: hemen, 1, 3 veya 5 saniyede yumuşak geçiş.
+  - **Farlar şu an**: launcher'ın farları nasıl gördüğü (açık / kapalı / bilinmiyor).
+- Parlaklık artık %5'lik adımlarla değişir.
+- Ünitenin kendi aydınlatması kullanılırken geçişi ünite yapar; bekleme ve geçiş süresi yalnızca launcher'ın karartmasında geçerlidir.
+
+**English**
+- Setup → Screen → Brightness by the headlights: on or off (one brightness), separate waiting times for the headlights coming on and
+  going off, a gradual change, and what the launcher knows of the headlights. Steps of 5 %. Defaults as before. **Not tried in the car yet.**
+
+---
+
 ## 26 Aralık 2026 – v2.11
 **v2.11: "Telefonunuzu unutmayın"**
 

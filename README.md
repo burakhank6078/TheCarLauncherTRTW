@@ -36,6 +36,7 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 
 | Sürüm | Tarih | Durum |
 | --- | --- | --- |
+| v2.12 | 1 Ocak 2027 | Farlara göre parlaklık ayarlanabilir: aç/kapa, bekleme, yumuşak geçiş; araçta denenecek |
 | [v2.11 (build 81)](../../releases/tag/build-81) | 26 Aralık 2026 | **Ana dalda (`main`)**: Kontak kapanınca "Telefonunuzu unutmayın" ve yolculuk özeti; araçta denenecek |
 | [v2.10 (build 78)](../../releases/tag/build-78) | 26 Aralık 2026 | Akü ve triger değişim kaydı; öykünücüde komple test edildi |
 | [v2.9 (build 76)](../../releases/tag/build-76) | 26 Aralık 2026 | Ambiyans şeridi build 60 haline döndü; ELM327 OBD-II ve DPF rafa kalktı |
@@ -49,6 +50,9 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | 4.5.0 ve öncesi | Ekim – Kasım 2026 | Eski taban |
+
+**v2.12**
+- **Farlara göre parlaklık** kapatılabilir; bekleme ve geçiş süresi ayarlanır (Ayarlar → Ekran).
 
 **v2.11**
 - Kontak kapanınca **"Telefonunuzu unutmayın"**, yolculuk özetiyle aynı pencerede.

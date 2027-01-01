@@ -27,7 +27,10 @@ public final class DayNight {
         private long since;
 
         /** lights: 1 on, 0 off, -1 not known (keeps the current mode). True when the mode flipped. */
-        boolean step(long now, int lights) {
+        boolean step(long now, int lights) { return step(now, lights, HOLD_MS, HOLD_MS); }
+
+        /** The same with own hold times for the lights coming on and going off. */
+        boolean step(long now, int lights, long holdOn, long holdOff) {
             if (lights < 0) {
                 pending = -1;
                 return false;
@@ -40,9 +43,8 @@ public final class DayNight {
             if (pending != lights) {
                 pending = lights;
                 since = now;
-                return false;
             }
-            if (now - since >= HOLD_MS) {
+            if (now - since >= (want ? holdOn : holdOff)) {
                 night = want;
                 pending = -1;
                 return true;

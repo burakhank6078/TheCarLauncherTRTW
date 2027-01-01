@@ -470,15 +470,24 @@ public class SettingsScreen extends Screen {
         });
         UnitBacklight.ask(act);
         // Two values, as the car's own instruments have: the headlights pick the one in use.
-        for (int i = 0; i < 2; i++) {
+        final boolean follow = com.thecarlauncher.util.ScreenDim.follows(act);
+        if (!follow) {
+            stepper(s("Osvetljenost", "Brightness"), UnitBacklight.get(act, false) + " %", new Runnable() {
+                public void run() { UnitBacklight.setBoth(a, UnitBacklight.get(a, false) - 5); refreshKeep(); }
+            }, new Runnable() {
+                public void run() { UnitBacklight.setBoth(a, UnitBacklight.get(a, false) + 5); refreshKeep(); }
+            });
+        }
+        for (int i = 0; follow && i < 2; i++) {
             final boolean on = i == 1;
             String label = on ? s("Osvetljenost, farovi upaljeni", "Brightness, headlights on") : s("Osvetljenost, farovi ugašeni", "Brightness, headlights off");
             stepper(label, UnitBacklight.get(act, on) + " %" + (UnitBacklight.nightNow(act) == on ? "  •" : ""), new Runnable() {
-                public void run() { UnitBacklight.set(a, on, UnitBacklight.get(a, on) - 10); refreshKeep(); }
+                public void run() { UnitBacklight.set(a, on, UnitBacklight.get(a, on) - 5); refreshKeep(); }
             }, new Runnable() {
-                public void run() { UnitBacklight.set(a, on, UnitBacklight.get(a, on) + 10); refreshKeep(); }
+                public void run() { UnitBacklight.set(a, on, UnitBacklight.get(a, on) + 5); refreshKeep(); }
             });
         }
+        sub(s("Osvetljenost prema farovima", "Brightness by the headlights"), new Page() { public void build() { buildLightsBrightness(); } });
         UnitBacklight.setListener(new Runnable() {
             public void run() {
                 if (!stack.isEmpty() && stack.get(stack.size() - 1).title.equals(s("Ekran", "Screen"))) refreshKeep();
@@ -487,7 +496,10 @@ public class SettingsScreen extends Screen {
         boolean backlight = UnitBacklight.active(act);
         if (UnitBacklight.known() && !UnitBacklight.refused()) {
             toggle(s("Koristi osvetljenje same jedinice", "Use the unit's own backlight"), UnitBacklight.P_USE, true, new Runnable() {
-                public void run() { refreshKeep(); }
+                public void run() {
+                    if (!follow) UnitBacklight.setBoth(a, UnitBacklight.get(a, false)); // the unit's two values are made the same too
+                    refreshKeep();
+                }
             });
         }
         if (!backlight && !com.thecarlauncher.util.BringBack.canOverlay(act)) {
@@ -495,7 +507,8 @@ public class SettingsScreen extends Screen {
                 public void run() { com.thecarlauncher.util.BringBack.requestOverlay(act); }
             });
         }
-        if (backlight) note(s("Tačka označava vrednost koja se sada koristi. Ovo su dnevna i noćna osvetljenost same jedinice. Ako jedinica prihvati vrednost a ekran se ne menja, isključite \"Koristi osvetljenje same jedinice\": tada launcher zatamnjuje sliku.",
+        if (!follow) note(s("Jedna osvetljenost, bez obzira na farove.", "One brightness, whatever the headlights do."));
+        else if (backlight) note(s("Tačka označava vrednost koja se sada koristi. Ovo su dnevna i noćna osvetljenost same jedinice. Ako jedinica prihvati vrednost a ekran se ne menja, isključite \"Koristi osvetljenje same jedinice\": tada launcher zatamnjuje sliku.",
                 "The dot marks the value in use now. These are the unit's own day and night brightness. If the values change but the screen does not, switch \"Use the unit's own backlight\" off: the launcher then darkens the picture."));
         else note(s("Tačka označava vrednost koja se sada koristi. 100 % je osvetljenost same jedinice; manje od toga zatamnjuje sliku. Za farove su potrebni podaci iz OBD-a.",
                 "The dot marks the value in use now. 100 % is the unit's own backlight; less than that darkens the picture. The headlights need the OBD data."));
@@ -524,6 +537,40 @@ public class SettingsScreen extends Screen {
         note(s("Profil boja menja sliku launchera (sve njegove ekrane, i mapu). Boje drugih aplikacija mogu se menjati tek kada launcher postane sistemska aplikacija.",
                 "The colour profile changes the launcher's picture (all its screens, the map too). Other apps' colours can only be changed once the launcher is a system app."));
         sub(s("Početni ekran pri pokretanju", "Boot screen"), new Page() { public void build() { buildBootScreen(); } });
+    }
+
+    /** Whether, after how long and how softly the headlights change the brightness. */
+    private void buildLightsBrightness() {
+        final android.app.Activity a = act;
+        toggle(s("Menjaj osvetljenost prema farovima", "Change the brightness with the headlights"), com.thecarlauncher.util.ScreenDim.P_FOLLOW, true, new Runnable() {
+            public void run() {
+                UnitBacklight.follow(a, com.thecarlauncher.util.ScreenDim.follows(a));
+                refreshKeep();
+            }
+        });
+        int lights = com.thecarlauncher.util.ScreenDim.lights();
+        info(s("Farovi sada", "Headlights now"), lights < 0 ? s("nije poznato", "not known") : lights == 1 ? s("upaljeni", "on") : s("ugašeni", "off"));
+        if (!com.thecarlauncher.util.ScreenDim.follows(act)) {
+            note(s("Jedna osvetljenost, bez obzira na farove.", "One brightness, whatever the headlights do."));
+            return;
+        }
+        if (UnitBacklight.active(act)) {
+            note(s("Jedinica sama menja svoje osvetljenje kad se farovi upale ili ugase, pa se čekanje i prelaz ne mogu podesiti. Za to isključite \"Koristi osvetljenje same jedinice\" na strani Ekran.",
+                    "The unit changes its own backlight when the headlights go on or off, so the waiting time and the change cannot be set. For that, switch \"Use the unit's own backlight\" off on the Screen page."));
+            return;
+        }
+        int[] wait = {0, 2, 4, 10, 20, 60};
+        String[] waitText = new String[wait.length];
+        for (int i = 0; i < wait.length; i++) waitText[i] = i == 0 ? s("Odmah", "At once") : wait[i] + " " + Mib.t(act, "s", "s", "sn");
+        int def = com.thecarlauncher.util.ScreenDim.WAIT_DEFAULT;
+        autoChoice(s("Čekaj kad se farovi upale", "Wait when the headlights come on"), com.thecarlauncher.util.ScreenDim.P_WAIT_ON, def, wait, waitText);
+        autoChoice(s("Čekaj kad se farovi ugase", "Wait when the headlights go off"), com.thecarlauncher.util.ScreenDim.P_WAIT_OFF, def, wait, waitText);
+        int[] fade = {0, 1, 3, 5};
+        String[] fadeText = new String[fade.length];
+        for (int i = 0; i < fade.length; i++) fadeText[i] = i == 0 ? s("Odmah", "At once") : fade[i] + " " + Mib.t(act, "s", "s", "sn");
+        autoChoice(s("Trajanje prelaza", "Length of the change"), com.thecarlauncher.util.ScreenDim.P_FADE, 0, fade, fadeText);
+        note(s("Duže čekanje sprečava da tunel ili kratko paljenje farova menja sliku. Za farove su potrebni podaci iz OBD-a.",
+                "A longer wait keeps a tunnel or a short flash of the headlights from changing the picture. The headlights need the OBD data."));
     }
 
     /** Optional start picture (off by default). */

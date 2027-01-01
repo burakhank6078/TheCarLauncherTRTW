@@ -88,6 +88,10 @@ public final class UnitBacklight {
 
     private static final Core CORE = new Core();
     private static boolean loaded;
+    /** One brightness for both: the night value is to be made the same once the day value has settled. */
+    private static boolean pair;
+    /** The unit's own night value from before it was made the same as the day value, in percent. */
+    private static final String P_NIGHT_WAS = "unit_backlight_night_was";
     private static volatile Runnable listener;
 
     private UnitBacklight() {}
@@ -152,6 +156,41 @@ public final class UnitBacklight {
         }, TOKEN, android.os.SystemClock.uptimeMillis() + SETTLE_MS);
     }
 
+    /** The one brightness that does not follow the headlights. */
+    public static void setBoth(Context c, int percent) {
+        if (active(c)) synchronized (CORE) { pair = true; }
+        set(c, false, percent);
+        pairUp(c);
+    }
+
+    /**
+     * The headlights pick the brightness or not. The unit changes between its own two values by itself, so "not" means
+     * making them the same; the night value is kept and put back when the headlights are to be followed again.
+     */
+    public static void follow(Context c, boolean on) {
+        Prefs.put(c, ScreenDim.P_FOLLOW, on);
+        ScreenDim.refresh(c);
+        if (!active(c)) return;
+        if (on) {
+            int was = Prefs.integer(c, P_NIGHT_WAS, 0);
+            if (was > 0) set(c, true, was);
+            Prefs.put(c, P_NIGHT_WAS, 0);
+        } else {
+            Prefs.put(c, P_NIGHT_WAS, get(c, true));
+            set(c, true, get(c, false));
+        }
+    }
+
+    private static void pairUp(Context c) {
+        synchronized (CORE) {
+            if (!pair || CORE.waiting) return;
+            pair = false;
+        }
+        if (!active(c) || ScreenDim.follows(c)) return;
+        if (Prefs.integer(c, P_NIGHT_WAS, 0) == 0) Prefs.put(c, P_NIGHT_WAS, get(c, true));
+        set(c, true, get(c, false));
+    }
+
     private static final Object TOKEN = new Object();
     private static Handler handler;
 
@@ -169,7 +208,7 @@ public final class UnitBacklight {
     }
 
     /** Message 516 arrived (on the radio channel's thread). */
-    public static void onReport(Context c, int arg1, int arg2) {
+    public static void onReport(final Context c, int arg1, int arg2) {
         int[] fix;
         int before, order;
         synchronized (CORE) {
@@ -182,6 +221,11 @@ public final class UnitBacklight {
         if (fix != null) {
             TwRadio.get(c).setBacklight(fix[0], fix[1]);
             send(c, fix[2], fix[3]);
+        } else {
+            MAIN().post(new Runnable() {
+                @Override
+                public void run() { pairUp(c); }
+            });
         }
         changed();
     }

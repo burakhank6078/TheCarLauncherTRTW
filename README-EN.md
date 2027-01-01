@@ -34,6 +34,7 @@ The fork has its own version numbers from v2 on. Full history (in Turkish): [CHA
 
 | Version | Date | State |
 | --- | --- | --- |
+| v2.12 | 1 January 2027 | Brightness by the headlights adjustable: on/off, waiting times, gradual change; to be tried in the car |
 | [v2.11 (build 81)](../../releases/tag/build-81) | 26 December 2026 | **On `main`**: "Don't forget your phone" with the trip summary when the ignition goes off; to be tried in the car |
 | [v2.10 (build 78)](../../releases/tag/build-78) | 26 December 2026 | Battery and timing belt records; full test on the emulator |
 | [v2.9 (build 76)](../../releases/tag/build-76) | 26 December 2026 | Ambient strip back to build 60; ELM327 OBD-II and DPF laid aside |
@@ -47,6 +48,9 @@ The fork has its own version numbers from v2 on. Full history (in Turkish): [CHA
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 December 2026 | Tried in the car; its faults are addressed in v2.2 |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 December 2026 | Tried in the car; its faults are addressed in v2.2 |
 | 4.5.0 and earlier | October – November 2026 | Old base |
+
+**v2.12**
+- **Brightness by the headlights** can be switched off; waiting times and a gradual change can be set (Setup → Screen).
 
 **v2.11**
 - **"Don't forget your phone"** when the ignition goes off, in one pop-up with the trip summary.
