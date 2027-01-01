@@ -34,8 +34,8 @@ The fork has its own version numbers from v2 on. Full history (in Turkish): [CHA
 
 | Version | Date | State |
 | --- | --- | --- |
-| v2.12 | 1 January 2027 | Brightness by the headlights adjustable: on/off, waiting times, gradual change; to be tried in the car |
-| [v2.11 (build 81)](../../releases/tag/build-81) | 26 December 2026 | **On `main`**: "Don't forget your phone" with the trip summary when the ignition goes off; to be tried in the car |
+| [v2.12 (build 84)](../../releases/tag/build-84) | 1 January 2027 | **On `main`**: Brightness by the headlights adjustable: on/off, waiting times, gradual change; to be tried in the car |
+| [v2.11 (build 81)](../../releases/tag/build-81) | 26 December 2026 | "Don't forget your phone" with the trip summary when the ignition goes off; to be tried in the car |
 | [v2.10 (build 78)](../../releases/tag/build-78) | 26 December 2026 | Battery and timing belt records; full test on the emulator |
 | [v2.9 (build 76)](../../releases/tag/build-76) | 26 December 2026 | Ambient strip back to build 60; ELM327 OBD-II and DPF laid aside |
 | [v2.8 (build 75)](../../releases/tag/build-75) | 26 December 2026 | Ambient strip: flash on a new colour, following the headlights; taken back in v2.9 |
