@@ -36,6 +36,7 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 
 | Sürüm | Tarih | Durum |
 | --- | --- | --- |
+| v2.13 | 1 Ocak 2027 | Gösterge ekranı (MFD) tanısı: etkin kaynak ve şarkı adı desteği; araçta denenecek |
 | [v2.12 (build 84)](../../releases/tag/build-84) | 1 Ocak 2027 | **Ana dalda (`main`)**: Farlara göre parlaklık ayarlanabilir: aç/kapa, bekleme, yumuşak geçiş; araçta denenecek |
 | [v2.11 (build 81)](../../releases/tag/build-81) | 26 Aralık 2026 | Kontak kapanınca "Telefonunuzu unutmayın" ve yolculuk özeti; araçta denenecek |
 | [v2.10 (build 78)](../../releases/tag/build-78) | 26 Aralık 2026 | Akü ve triger değişim kaydı; öykünücüde komple test edildi |
@@ -50,6 +51,9 @@ Bu fork'un sürümleri v2'den itibaren ayrı numaralanır. Bütün ayrıntılar:
 | [v2.1 (build 68)](../../releases/tag/build-68) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | [v2 (build 67)](../../releases/tag/build-67) | 23 Aralık 2026 | Araçta denendi; hataları v2.2'de ele alındı |
 | 4.5.0 ve öncesi | Ekim – Kasım 2026 | Eski taban |
+
+**v2.13**
+- **Gösterge ekranı (MFD) tanısı** sayfası (yalnızca okur).
 
 **v2.12**
 - **Farlara göre parlaklık** kapatılabilir; bekleme ve geçiş süresi ayarlanır (Ayarlar → Ekran).

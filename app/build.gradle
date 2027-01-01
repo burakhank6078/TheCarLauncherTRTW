@@ -10,8 +10,8 @@ android {
         applicationId 'com.thecarlauncher'
         minSdk 21
         targetSdk 34
-        versionCode 127
-        versionName '2.12'
+        versionCode 128
+        versionName '2.13'
         // Per-build random key that unlocks the encrypted service keys in assets (set by CI; empty
         // in local builds, which then have no keys).
         buildConfigField 'String', 'K', '"' + (System.getenv('MIBDROID_K') ?: '') + '"'

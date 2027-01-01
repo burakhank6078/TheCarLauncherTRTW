@@ -41,11 +41,16 @@ public final class TwRadio {
     /** The unit's day / night mode and its two backlight values: not the radio's, but it lives on this channel (UnitBacklight). */
     private static final short BACKLIGHT = 516;
     /**
+     * What song text the car box takes for the instrument display: (1296, 255) asks, the answer has 255 in arg1 and the flags
+     * in the first byte. From the factory Bluetooth app, which sends the song itself; the launcher only asks.
+     */
+    private static final short CAR_TEXT = 1296;
+    /**
      * Only what the mirror needs: the source (0x301), the tuner (0x401, 0x402), the RDS name and text (0x404, 0x405) and the
      * ranges (0x406). The factory radio app also registers the key route (0x201), 0x203, 0x109, 0x10A, 0x112 and the radio key
      * ids (0x9E00, 0x9E01); they are left out on purpose, so this channel can have nothing to do with the steering wheel keys.
      */
-    private static final short[] IDS = {769, 1025, 1026, 1028, 1029, 1030, BACKLIGHT};
+    private static final short[] IDS = {769, 1025, 1026, 1028, 1029, 1030, BACKLIGHT, CAR_TEXT};
     private static final String TRY = "twradio_try", BAD = "twradio_bad", SUSPECT = "twradio_suspect";
 
     /** True for the ids of the radio channel (so the recorder does not log what this channel delivers a second time). */
@@ -228,14 +233,25 @@ public final class TwRadio {
                     if (source != arg1) {
                         if (source == 1) taken = false; // the radio was left, whoever did it
                         source = arg1;
+                        sources.add(new long[]{System.currentTimeMillis(), arg1});
+                        while (sources.size() > MAX_SOURCES) sources.remove(0);
                         changed = true;
                     }
+                    break;
+                case CAR_TEXT:
+                    if (arg1 == 255 && obj instanceof byte[] && ((byte[]) obj).length > 0) carText = ((byte[]) obj)[0] & 0xFF;
                     break;
                 default:
                     break;
             }
             return changed;
         }
+
+        /** The flags of the song text the car box takes; -1 while it has not answered. */
+        int carText = -1;
+        /** The last changes of the source, oldest first: time and number. */
+        final java.util.List<long[]> sources = new java.util.ArrayList<>();
+        private static final int MAX_SOURCES = 10;
 
         /** The unit's active source is the radio when its source message (0x301) says 1, as the factory radio app tests it. */
         boolean radioSource() { return source == 1; }
@@ -395,6 +411,7 @@ public final class TwRadio {
                             }
                         }
                         if (saveFm != null) Prefs.of(app).edit().putString(HEARD_FM, saveFm).putString(HEARD_AM, saveAm).apply();
+                        if (m.what == 769 || m.what == CAR_TEXT) AppLog.d(app, "RADIO", "source " + source() + ", song text " + carText());
                         if (ch) changed();
                         com.thecarlauncher.car.TwProbe.get().radioTap(m); // the recorder sees the same messages
                     } catch (Throwable ignored) {
@@ -446,6 +463,32 @@ public final class TwRadio {
     public String text() { synchronized (state) { return state.text; } }
 
     public int signal() { synchronized (state) { return state.signal; } }
+
+    /** The unit's active source as it reports it (1 radio, 8 Bluetooth, 9 video), -1 not known. */
+    public int source() { synchronized (state) { return state.source; } }
+
+    /** The last source changes, oldest first: {time, source}. */
+    public java.util.List<long[]> sourceChanges() { synchronized (state) { return new java.util.ArrayList<>(state.sources); } }
+
+    /** The song text the car box takes: bits 1 UTF-8, 2 Unicode, 4 GBK, 8 GB2312; 0 none, -1 no answer. */
+    public int carText() { synchronized (state) { return state.carText; } }
+
+    /** Asks for the active source and for the song text the car box takes; changes nothing. */
+    public void askDisplay() {
+        if (!canSend()) return;
+        io.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Method w = cls.getMethod("write", int.class, int.class);
+                    w.invoke(util, 769, 255);
+                    w.invoke(util, (int) CAR_TEXT, 255);
+                } catch (Throwable t) {
+                    AppLog.d(app, "RADIO", "write failed: " + (t.getCause() != null ? t.getCause() : t));
+                }
+            }
+        });
+    }
 
     /** True when the unit's active source is the radio. */
     public boolean isRadioSource() { synchronized (state) { return state.radioSource(); } }

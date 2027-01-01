@@ -75,6 +75,17 @@ Fabrika uygulaması gibi kendi kanalını (`TWUtil(1)` + yukarıdaki kimlikler) 
 2. İstasyon listesi (Stations): ünite liste vermiyor; duyulan istasyonlardan kendi listemizi tutmak ya da arama ile taramak gerekir.
 3. Müzik açıkken direksiyon tuşu kaydı (müziğin ters yönünü ayırmak için).
 
+## Gösterge ekranı (MFD): kaynak ve şarkı adı
+
+Kaynak: fabrika `com.tw.bt` uygulaması (vT100, 30 Ekim 2025), yalnızca mesaj numaraları. **Bu araçta doğrulanmadı.**
+
+- `0x301` (769) `arg1` = etkin kaynak: 1 radyo, 8 Bluetooth, 9 video. Müzik uygulamasının numarası bilinmiyor (`com.tw.music` gerekli).
+- `write(0x9E11, 192, 8)`: Bluetooth'u etkin kaynak yapar (136: bırakır). Fabrika uygulaması çal / durdur / ileri / geri sırasında kaynak 8 değilse kendisi gönderir.
+- `write(0x9F00, 8, çalıyor, ad)`: çalma durumu ve şarkı adı; fabrika uygulaması gönderir.
+- `write(0x510, 255)` (1296): aracın kabul ettiği metin türünü sorar; cevap `arg1` 255, ilk bayt 1 UTF-8, 2 Unicode, 4 GBK, 8 GB2312.
+  Bit yoksa fabrika uygulaması metni hiç göndermez. Metin: `write(0x510, (satır << 4) | tür, uzunluk, baytlar)`, satır 0 ad, 1 sanatçı, 2 boş.
+- Launcher yalnızca sorar (769/255 ve 1296/255): Ayarlar'daki MFD tanısı sayfası.
+
 ## Aynı kanaldaki aydınlatma mesajı: 0x204 (516)
 
 Kaynak: rriley/car-launcher projesinin T13 / A133 ünite notları (CLAUDE.md); **bu araçta denenmedi**.

@@ -2172,6 +2172,52 @@ public class SettingsScreen extends Screen {
         return Mib.t(act, st, st);
     }
 
+    /** What the unit says about the instrument display: the active source and whether the car box takes song text. Read only. */
+    private void buildDisplayCheck() {
+        com.thecarlauncher.radio.TwRadio r = com.thecarlauncher.radio.TwRadio.get(act);
+        if (!Prefs.bool(act, Prefs.TW_COMMANDS, false)) {
+            note(s("Uključite \"Dozvoli slanje komandi jedinici\" na strani Vozilo: bez toga jedinica ne može da se pita.",
+                    "Switch \"Allow sending commands to the unit\" on on the Vehicle page: without it the unit cannot be asked."));
+            return;
+        }
+        if (!r.isOpen()) info(s("Kanal jedinice", "Unit channel"), r.error() != null ? r.error() : s("nije otvoren", "not open"));
+        info(s("Aktivan izvor", "Active source"), sourceName(r.source()));
+        int t = r.carText();
+        String kinds = (t & 1) != 0 ? "UTF-8" : (t & 2) != 0 ? "Unicode" : (t & 4) != 0 ? "GBK" : "GB2312";
+        info(s("Naziv pesme u vozilu", "Song name in the car"), t < 0 ? s("nema odgovora", "no answer")
+                : (t & 15) == 0 ? s("nije podržan", "not supported") + " (" + t + ")" : s("podržan", "supported") + " (" + kinds + ", " + t + ")");
+        action(s("Pitaj ponovo", "Ask again"), s("dodirnite", "tap here"), new Runnable() {
+            public void run() { askDisplay(); }
+        });
+        java.util.List<long[]> list = r.sourceChanges();
+        if (!list.isEmpty()) section(s("Poslednje promene izvora", "Last changes of the source"));
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US);
+        for (int i = list.size() - 1; i >= 0; i--) info(f.format(new java.util.Date(list.get(i)[0])), sourceName((int) list.get(i)[1]));
+        note(s("Samo čitanje. Pustite muziku iz aplikacije, pogledajte šta piše na instrument tabli, pa se vratite ovde: izvor koji je jedinica tada prijavila ostaje na listi.",
+                "Read only. Play music from an app, look at what the instrument display says, then come back here: the source the unit reported then stays in the list."));
+    }
+
+    private String sourceName(int n) {
+        String name = n < 0 ? s("nije poznato", "not known") : n == 0 ? s("nijedan", "none") : n == 1 ? s("Radio", "Radio")
+                : n == 8 ? "Bluetooth" : n == 9 ? "Video" : s("drugi", "other");
+        return n < 0 ? name : name + " (" + n + ")";
+    }
+
+    /** Asks the unit and shows the answers a moment later, if the page is still there. */
+    private void askDisplay() {
+        final com.thecarlauncher.radio.TwRadio r = com.thecarlauncher.radio.TwRadio.get(act);
+        if (Prefs.bool(act, Prefs.TW_COMMANDS, false)) r.listen();
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        h.postDelayed(new Runnable() { // the channel may still be opening
+            public void run() { r.askDisplay(); }
+        }, r.isOpen() ? 0 : 1500);
+        h.postDelayed(new Runnable() {
+            public void run() {
+                if (!stack.isEmpty() && stack.get(stack.size() - 1).title.equals(s("Provera prikaza na instrument tabli", "Instrument display check"))) refreshKeep();
+            }
+        }, r.isOpen() ? 700 : 2200);
+    }
+
     // ---- Canbus test scenario ----------------------------------------------------------------
 
     /** When each step of the scenario was tapped (this run only); the recorder has the same marks. */
@@ -2283,6 +2329,14 @@ public class SettingsScreen extends Screen {
                         });
                     }
                 }, "log-export").start();
+            }
+        });
+        action(s("Provera prikaza na instrument tabli", "Instrument display check"), s("izvor i naziv pesme", "source and song name"), new Runnable() {
+            public void run() {
+                push(s("Provera prikaza na instrument tabli", "Instrument display check"), new Page() {
+                    public void build() { buildDisplayCheck(); }
+                });
+                askDisplay();
             }
         });
         action(s("Canbus test senaryosu", "Canbus test scenario"), s("koraci sa vremenskim oznakama", "steps with time marks"), new Runnable() {

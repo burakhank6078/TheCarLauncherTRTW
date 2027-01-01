@@ -13,6 +13,21 @@ en üstüne eklenir; GitHub sürüm sayfası bu en üst bölümü gösterir.
 
 ---
 
+## 1 Ocak 2027 – v2.13
+**v2.13: gösterge ekranı (MFD) tanısı**
+
+Derlendi ve birim testlerinden geçti; **araçta henüz denenmedi**.
+
+- Yeni sayfa **Gösterge ekranı (MFD) tanısı** (Canbus test senaryosunun hemen üstünde): ünitenin bildirdiği etkin kaynak, aracın şarkı
+  adını destekleyip desteklemediği ve son 10 kaynak değişikliği. Yalnızca sorar, hiçbir şeyi değiştirmez.
+- Amaç: radyo dışında MFD'de neden "Audio off" ya da "Track 1" yazdığını bulmak. Bu sürüm sorunu kendi başına düzeltmez.
+
+**English**
+- New page "Instrument display check": the source the unit reports, whether the car takes song text, and the last source changes. Read only;
+  it is there to find out why the instrument display says "Audio off" or "Track 1". **Not tried in the car yet.**
+
+---
+
 ## 1 Ocak 2027 – v2.12
 **v2.12: farlara göre parlaklık ayarlanabilir**
 

@@ -340,4 +340,19 @@ public class TwRadioTest {
         s.apply(769, 1, 0, null); // the factory app opened it again
         assertFalse(s.launcherRadio());
     }
+
+    @Test
+    public void theSourceAndTheCarsSongText() {
+        TwRadio.State st = new TwRadio.State();
+        org.junit.Assert.assertEquals(-1, st.carText);
+        st.apply(1296, 255, 0, new byte[]{(byte) 0x81});
+        org.junit.Assert.assertEquals(0x81, st.carText);
+        st.apply(1296, 1, 0, new byte[]{5}); // not the answer to the question
+        st.apply(1296, 255, 0, null);
+        org.junit.Assert.assertEquals(0x81, st.carText);
+        for (int i = 0; i < 30; i++) st.apply(769, i % 2 == 0 ? 8 : 0, 0, null);
+        st.apply(769, 0, 0, null); // no change
+        org.junit.Assert.assertEquals(10, st.sources.size());
+        org.junit.Assert.assertEquals(0, st.sources.get(9)[1]);
+    }
 }
